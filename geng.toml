@@ -1,5 +1,5 @@
 [package]
-name = "github.com/gilramir/gren-format-lib"
+name = "format"
 version = "1.1.1"
 summary = "The Gren Formatter Library"
 license = "BSD-3-Clause"
@@ -25,4 +25,3 @@ exposed = [
 ]
 
 [dependencies]
-"github.com/geng-language/compiler-common" = "3.0.0 <= v < 4.0.0"
