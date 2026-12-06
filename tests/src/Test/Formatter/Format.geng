@@ -5,7 +5,7 @@ import Expect exposing (Expectation)
 import FileSystem
 import FileSystem.Path as Path
 import Task exposing (Task)
-import Test.Runner.UnitNode as U
+import Test
 
 import Compiler.Ast.Compare as AstCompare
 import Compiler.Ast.Source as Src
@@ -18,7 +18,7 @@ import String.Parser.Advanced as Parser
 import UnifiedDiff exposing (unifiedDiffStrings)
 
 
-suites : FileSystem.Permission -> Array U.Suite
+suites : FileSystem.Permission -> Array Test.Suite
 suites fsPerm =
     [ multilineContentSuite
     , importSuite fsPerm
@@ -59,18 +59,18 @@ The fixtures live in `testfiles/Divergence/` and are named for their entry, so
 suite is a 1:1 index of the catalogue, and its value is that the mapping is
 exhaustive in both directions.
 -}
-divergenceCatalogueSuite : FileSystem.Permission -> U.Suite
+divergenceCatalogueSuite : FileSystem.Permission -> Test.Suite
 divergenceCatalogueSuite fsPerm =
     let
         entry =
             assertPrettyIn fsPerm "Divergence"
     in
-    U.suite
+    Test.suite
         { name = "Divergence catalogue"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ entry "#1 the 2 blank lines separating declarations go above a leading comment, not between it and the code it documents" "D01BlankLinesAroundComment"
             , entry "#2 a block comment's `-}` keeps the row the author gave it, glued or detached" "D02BlockCommentCloser"
@@ -113,14 +113,14 @@ divergenceCatalogueSuite fsPerm =
 I/O): a multi-line string loses the indentation of the column its quotes are
 in, and nothing else, so it can be written at another (geng-lang D602, D603).
 -}
-multilineContentSuite : U.Suite
+multilineContentSuite : Test.Suite
 multilineContentSuite =
-    U.suite
+    Test.suite
         { name = "multilineContentLines"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ contentCase "aligned with the quotes" 5 "\"\"\"\n    one\n    two\n    \"\"\"" [ "one", "two" ]
             , contentCase "a deeper line keeps what is past the quotes' column" 5 "\"\"\"\n    one\n      two\n    \"\"\"" [ "one", "  two" ]
@@ -133,9 +133,9 @@ multilineContentSuite =
         }
 
 
-contentCase : String -> Int -> String -> Array String -> U.Test {}
+contentCase : String -> Int -> String -> Array String -> Test.Test {}
 contentCase name col text expected =
-    U.test name <|
+    Test.test name <|
         \_ ->
             Task.succeed (Expect.equal (LiteralFormat.multilineContentLines col text) expected)
 
@@ -192,9 +192,9 @@ readTestFile fsPerm dir filename =
 directory per suite so a suite can be read on its own; `dir` is the only thing
 that varies, and every check below is identical.
 -}
-assertPrettyIn : FileSystem.Permission -> String -> String -> String -> U.Test {}
+assertPrettyIn : FileSystem.Permission -> String -> String -> String -> Test.Test {}
 assertPrettyIn fsPerm dir testDescription filenameBase =
-    U.test testDescription <|
+    Test.test testDescription <|
         \_ ->
             runPrettyPrinter fsPerm dir (filenameBase ++ ".dirty.geng")
                 |> Task.andThen
@@ -365,14 +365,14 @@ checkIdempotent formatted =
                             )
 
 
-importSuite : FileSystem.Permission -> U.Suite
+importSuite : FileSystem.Permission -> Test.Suite
 importSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Import Statements"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "ImportStatements" "an INDENTED own-line comment under an import trails that import and is carried along by the sort; a column-1 one in the same place leads the import below it. Reading only row-adjacency re-homed the indented note onto whichever import sorted into its place" "ImportIndentedTrailingComment"
             , assertPrettyIn fsPerm "ImportStatements" "import with comments" "ImportWithComments"
@@ -403,14 +403,14 @@ importSuite fsPerm =
         }
 
 
-coreExpressionsSuite : FileSystem.Permission -> U.Suite
+coreExpressionsSuite : FileSystem.Permission -> Test.Suite
 coreExpressionsSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Core Expressions"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "CoreExpressions" "an `if`/`when` header keeps a comment leading its condition on the header row only while the condition FITS there -- the inline arm is assembled and then KEPT or discarded, not predicted. A comment nested in the condition breaks the row (a call, a binop chain, a paren), and so does the author's own break, which no comment scan can see: the binop form reached the flow assembler's `unreachable multi-line non-paren unclassified soft-glue item` and refused the file, and the call form produced output that would not reparse" "HeaderNestedBreakingComment"
             , assertPrettyIn fsPerm "CoreExpressions" "an `else if` condition the author wrote FLAT stays flat however many blank lines precede the `else if`, and a comment under `then` does not stack it either -- `else if` has no AST position, so both proxies for its row have to agree before the condition breaks" "ElseIfBlankLines"
@@ -450,14 +450,14 @@ coreExpressionsSuite fsPerm =
         }
 
 
-binopsAndPipelinesSuite : FileSystem.Permission -> U.Suite
+binopsAndPipelinesSuite : FileSystem.Permission -> Test.Suite
 binopsAndPipelinesSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Binops and Pipelines"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "BinopsAndPipelines" "binop layout follows the author: a one-line chain stays inline no matter how long; an author-broken chain stays split" "BinopLayoutByAuthor"
             , assertPrettyIn fsPerm "BinopsAndPipelines" "an author-broken mixed-precedence binop chain breaks only at its lowest-precedence operators; tighter operators stay glued inline" "BinopMixedPrecedenceBroken"
@@ -509,14 +509,14 @@ binopsAndPipelinesSuite fsPerm =
         }
 
 
-patternsAndLiteralsSuite : FileSystem.Permission -> U.Suite
+patternsAndLiteralsSuite : FileSystem.Permission -> Test.Suite
 patternsAndLiteralsSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Patterns and Literals"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "PatternsAndLiterals" "a `\\r` inside a triple-quoted string stays escaped: emitted as a raw CR byte before a newline it rendered as CRLF, which the parser folds back to one LF, so the reparsed string had lost the CR" "CarriageReturnMultilineString"
             , assertPrettyIn fsPerm "PatternsAndLiterals" "when branch body indentation" "WhenBranchBody"
@@ -562,14 +562,14 @@ patternsAndLiteralsSuite fsPerm =
         }
 
 
-recordUpdatesSuite : FileSystem.Permission -> U.Suite
+recordUpdatesSuite : FileSystem.Permission -> Test.Suite
 recordUpdatesSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Record Updates"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "RecordUpdates" "a record literal field whose value is a multi-line binop chain drops below `name =` like a record update (regression guard: literal path previously hit an unreachable flow-assembler arm)" "RecordLiteralBinopField"
             , assertPrettyIn fsPerm "RecordUpdates" "as-pattern inside record-field destructure needs no parens: the alias stays on the field's pattern" "RecordFieldAsPattern"
@@ -600,14 +600,14 @@ recordUpdatesSuite fsPerm =
         }
 
 
-declarationSuite : FileSystem.Permission -> U.Suite
+declarationSuite : FileSystem.Permission -> Test.Suite
 declarationSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Declarations"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "Declarations" "a doc comment reaches the declaration it documents ACROSS an author blank line, closing the gap instead of detaching permanently; a plain `--` still needs adjacency, and the MODULE doc comment -- the one written against the module line -- keeps its one blank" "DocCommentAcrossBlank"
             , assertPrettyIn fsPerm "Declarations" "a comment run that RIDES a doc comment's closing row, with a blank line below it, leaves the group-start chain broken -- the indented run is transparent to that chain only while the declaration below is still row-adjacent, so it cannot leap the blank and turn the doc comment into a unit start on the first pass only" "DocCommentRidingRunBlank"
@@ -638,14 +638,14 @@ The layout rules being pinned here are `docs/m1b-classes.md` §G13.1's: a single
 constraint is never parenthesized, two or more always are, and an annotation
 the author wrote across rows puts the `=>` in the column the `->`s use.
 -}
-classesSuite : FileSystem.Permission -> U.Suite
+classesSuite : FileSystem.Permission -> Test.Suite
 classesSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Classes"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "Classes" "a constraint context: redundant parentheses around one constraint are dropped, two or more keep theirs, a qualified class name survives, and an expanded context puts `=>` in the column the arrows use" "Constraints"
             , assertPrettyIn fsPerm "Classes" "a class declaration's methods pack one per line like a union's variants, and the body ends where the indentation does" "ClassDeclaration"
@@ -667,14 +667,14 @@ row of its own above an annotation (geng-lang `core.md` C13, `ffi.md` F1, D258).
 An attribute is one unbreakable token, so a comment inside its parentheses
 leaves them for a row of its own above it.
 -}
-attributesSuite : FileSystem.Permission -> U.Suite
+attributesSuite : FileSystem.Permission -> Test.Suite
 attributesSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Attributes"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "Attributes" "`@prim(\"...\")` comes back on one row with no spaces inside, whatever rows the author gave its parentheses, and the annotation under it is laid out as a signature is" "PrimDeclaration"
             , assertPrettyIn fsPerm "Attributes" "`@extern` / `@externPure` rows come back one per language on one row each, the annotation under them as a signature, and a Geng body directly under that" "ExternDeclaration"
@@ -691,14 +691,14 @@ attributesSuite fsPerm =
 §EA9). The colon stays on the expression's row only when all of `e : T` was
 written on one row; anything else drops the type to its own line, colon first.
 -}
-expressionAnnotationSuite : FileSystem.Permission -> U.Suite
+expressionAnnotationSuite : FileSystem.Permission -> Test.Suite
 expressionAnnotationSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Expression annotation"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "ExpressionAnnotation" "an annotation written on one row stays on it, in any position; one broken before or after the colon drops the type +4, colon first; a `)` the author put on its own row stays there, as for any parenthesized expression" "AnnotationLayout"
             , assertPrettyIn fsPerm "ExpressionAnnotation" "a type written across rows, an expression that breaks open (`if`, `when`, `let`), and an expression written across rows (a call, a pipeline, a record, an array) all drop the type, since the inline colon read back as a different layout or as annotating the last operand; a type that starts with a record glues it to the colon, and one that starts with a name keeps the name there; after an `if`, `when` or `let` the colon goes in the keyword's column" "AnnotationDrops"
@@ -708,14 +708,14 @@ expressionAnnotationSuite fsPerm =
 
 {-| `meant REASON EXPRESSION` (geng-lang m4-refine-t1.md TO23), laid out as
 a lambda's head and body are. -}
-meantSuite : FileSystem.Permission -> U.Suite
+meantSuite : FileSystem.Permission -> Test.Suite
 meantSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Meant"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "Meant" "`meant Reason` never breaks; the expression stays on its row when written there, and drops below it +4 when written below, when it is an `if`, `when` or `let`, or when it breaks open; a qualified reason and a comment above it are kept" "MeantLayout"
             ]
@@ -724,28 +724,28 @@ meantSuite fsPerm =
 
 {-| A variant's doc comment (geng-lang m4-refine-t1.md TO24), printed before
 its name, the name on the row below in the doc's column. -}
-variantDocSuite : FileSystem.Permission -> U.Suite
+variantDocSuite : FileSystem.Permission -> Test.Suite
 variantDocSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "VariantDoc"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "VariantDoc" "a variant's doc comment (geng-lang m4-refine-t1.md TO24) is kept before its name, the name on the row below it in the doc comment's column, whether it was written beside or below; a variant without one is as before" "VariantDocLayout"
             ]
         }
 
 
-refinementSuite : FileSystem.Permission -> U.Suite
+refinementSuite : FileSystem.Permission -> Test.Suite
 refinementSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Refinements"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "Refinements" "a named or refined argument or result, a callback's, and a refined record, come back on one line with one space around each operator and none inside the parentheses, however the author spaced or broke them (geng-lang D814, D820); a signature broken before each `->` stays broken; a comment inside a predicate stays where it was, and parentheses the author wrote stay" "RefinementLayout"
             , assertPrettyIn fsPerm "Refinements" "`//` and the remainders `modBy`, `divFloor` and `remainderBy` of two operands, in a field's predicate and an argument's, spaced as any operator and call is, a negative divisor bare or in parentheses as written, a name divisor read as an operand and a measure in parentheses, and a comment between a remainder's operands kept (geng-lang Dgmk6, m4-refine-wrap.md §WR9)" "RemainderPredicates"
@@ -756,14 +756,14 @@ refinementSuite fsPerm =
         }
 
 
-headerCommentsSuite : FileSystem.Permission -> U.Suite
+headerCommentsSuite : FileSystem.Permission -> Test.Suite
 headerCommentsSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Header Comments"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "HeaderComments" "two exposing entries whose trailing comments are both pinned above the `)` keep the order they were WRITTEN in; the fold walks the entries in sorted order and printed them reversed" "ExposingPinnedTrailingOrder"
             , assertPrettyIn fsPerm "HeaderComments" "module/import header keyword-gap comments" "ModuleHeaderComments"
@@ -795,14 +795,14 @@ headerCommentsSuite fsPerm =
         }
 
 
-pipelineCommentsSuite : FileSystem.Permission -> U.Suite
+pipelineCommentsSuite : FileSystem.Permission -> Test.Suite
 pipelineCommentsSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Pipeline Comments"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "PipelineComments" "comments in pipeliens" "CommentsPipeline"
             , assertPrettyIn fsPerm "PipelineComments" "backward pipeline and operator-rhs gap comments" "PipelineAndGlueComments"
@@ -877,14 +877,14 @@ pipelineCommentsSuite fsPerm =
         }
 
 
-patternCommentsSuite : FileSystem.Permission -> U.Suite
+patternCommentsSuite : FileSystem.Permission -> Test.Suite
 patternCommentsSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Pattern Comments"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "PatternComments" "consecutive comments in when branch" "ConsecutiveCommentsInBranch"
             , assertPrettyIn fsPerm "PatternComments" "type union variant comments and type-syntax positions in signatures" "TypeComments"
@@ -939,14 +939,14 @@ patternCommentsSuite fsPerm =
         }
 
 
-bracketCommentsSuite : FileSystem.Permission -> U.Suite
+bracketCommentsSuite : FileSystem.Permission -> Test.Suite
 bracketCommentsSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Bracket Comments"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "BracketComments" "comments everywhere" "CommentsEverywhere"
             , assertPrettyIn fsPerm "BracketComments" "when expressions as items in a commented array are preserved" "WhenInCommentedArray"
@@ -1039,14 +1039,14 @@ bracketCommentsSuite fsPerm =
         }
 
 
-kitchenSinkSuite : FileSystem.Permission -> U.Suite
+kitchenSinkSuite : FileSystem.Permission -> Test.Suite
 kitchenSinkSuite fsPerm =
-    U.suite
+    Test.suite
         { name = "Kitchen sink"
-        , setUpSuite = U.noSuiteFixture
-        , tearDownSuite = U.noTearDown
-        , setUp = U.noFixture
-        , tearDown = U.noTearDown
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
         , tests =
             [ assertPrettyIn fsPerm "KitchenSink" "every AST construct in one file" "KitchenSink"
             , assertPrettyIn fsPerm "KitchenSink" "comments at every position in one file" "KitchenComments"

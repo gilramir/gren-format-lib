@@ -5,12 +5,6 @@ source-directories = ["src"]
 
 [dependencies]
 "github.com/gilramir/gren-diff" = "1.0.0 <= v < 2.0.0"
-"github.com/gilramir/gren-unit-node" = "2.0.0 <= v < 3.0.0"
-"github.com/gilramir/gren-unit-node/node" = "1.0.0 <= v < 2.0.0"
 
 [sources]
 "github.com/gilramir/gren-diff" = { path = "../../gren-diff" }
-"github.com/gilramir/gren-unit-node" = { path = "../../gren-unit-node" }
-"github.com/gilramir/gren-unit-node/node" = { path = "../../gren-unit-node/node" }
-"github.com/gilramir/gren-argparse" = { path = "../../gren-argparse" }
-"github.com/gilramir/gren-argparse/node" = { path = "../../gren-argparse/node" }
