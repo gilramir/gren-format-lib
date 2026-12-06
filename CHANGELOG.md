@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Only `Formatter` is exposed** (geng-lang `releasing.md` Dnene118):
+  `Compiler.Ast.Compare`, the four JSON encoders, `Formatter.Audit.*`,
+  `Formatter.Logical`, `Formatter.Logical.LiteralFormat`, `Formatter.Render`
+  and `Formatter.RenderTree` are not. `gren-format`, the Geng compiler and
+  the tests compile them from `src/`.
+
 ### Fixed
 
 - **A module with thousands of declarations, or a list with thousands of
