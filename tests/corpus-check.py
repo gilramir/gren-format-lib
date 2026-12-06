@@ -108,7 +108,7 @@ def main():
     files = []
     for dirpath, dirnames, filenames in os.walk(args.root):
         # Skip build caches.
-        dirnames[:] = [d for d in dirnames if d != ".gren"]
+        dirnames[:] = [d for d in dirnames if d not in (".gren", ".geng")]
         for fn in filenames:
             if fn.endswith(".gren"):
                 files.append(os.path.join(dirpath, fn))

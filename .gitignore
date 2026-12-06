@@ -1,4 +1,5 @@
 .gren/
+.geng/
 gren_packages/
 
 # gren-coverage-node: sourcemapped test build for coverage
