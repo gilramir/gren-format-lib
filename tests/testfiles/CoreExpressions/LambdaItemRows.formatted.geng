@@ -1,0 +1,37 @@
+module LambdaItemRows exposing (inArray, inCall, inRecord, inUpdate, lastItem)
+
+-- A lambda ends where its body does, so a list, record or update the author
+-- wrote across rows with a lambda in it stays across rows.
+
+
+inArray =
+    [ \a -> a
+    , \b -> b
+    ]
+
+
+inRecord =
+    { f = \a -> a
+    , g = 1
+    }
+
+
+inUpdate r =
+    { r
+        | f = \a -> a
+        , g = 1
+    }
+
+
+inCall =
+    x
+        ([ \"s" t -> y
+         , 0.5
+         ]
+        )
+
+
+lastItem =
+    [ 1
+    , \a -> a
+    ]

@@ -122,6 +122,9 @@ A few things are **always fixed**, regardless of how you wrote them:
 - A blank line always separates `else`/`else if` from the branch above it.
 - Two blank lines always precede every top-level declaration.
 - One blank line always separates `let` bindings.
+- In a list, one blank line always sits above a comment on a line of its own
+  after an item, or above a run of them (see
+  [Blank lines around comments](#blank-lines-around-comments)).
 - A type alias always puts the aliased type on its own line.
 - A custom type always puts the variant list on its own line(s).
 - **Indentation is 4 spaces.** Always spaces, never tabs.
@@ -2318,11 +2321,52 @@ foo n =
 There is one rule behind everything in this section: **a blank line separates
 statements and declarations — top-level units, `let` bindings, `when` cases, and
 `if`/`else` branches — and never separates the parts of a single expression.** A
-list, a record, a binop chain, and a pipeline are each one expression, so no
-blank line ever falls between their parts, and a line-leading comment sitting
-between two of those parts is kept without a blank line above it. (elm-format differs both
-ways: it *adds* a blank above such a comment inside a list or record, and does
-*not* add one between pipeline steps — see the divergence catalogue.)
+record, a binop chain, and a pipeline are each one expression, so no blank line
+ever falls between their parts, and a line-leading comment sitting between two
+of those parts is kept without a blank line above it. (elm-format differs both
+ways: it *adds* a blank above such a comment inside a record, and does *not*
+add one between pipeline steps — see the divergence catalogue.)
+
+**A list is the one exception.** In a list (`[ ]`, a literal or a pattern), a
+comment on a line of its own after an item always gets one blank line above
+it, and a run of them gets one above the whole run. That holds before `]` too.
+A list of items with a comment heading each group is the common shape: a
+vocabulary by topic, a table of cases by kind. Without the blank line, the
+groups run together.
+
+```gren
+lessons =
+    [ -- the home row
+      "asdf"
+    , "jkl;"
+
+    -- the top row
+    , "qwer"
+    , "uiop"
+
+    -- numbers
+    , "1234"
+    ]
+```
+
+As with every other blank line, the formatter decides it, and how the
+author spaced the list plays no part. Written with no blank lines, the list
+gets them. Written with three, it gets one. A blank line between two plain
+items is still removed.
+
+What counts is the comment's stored role (see
+[commentHandling.md](commentHandling.md)), not its syntax, so a `{- -}` counts
+exactly when a `--` would:
+- **Counts:** a comment that starts a line of its own after an item, whether
+  `--` or `{- -}`, one line or several.
+- **Does not count:**
+  - a comment after the `[`, which leads the first item and has nothing above
+    it to set apart;
+  - a comment that trails an item on its line (`, "foo" -- note`, or a
+    `{- -}` that starts there and runs on);
+  - a comment that leads the next item after its `,` (`, {- c -} 2`).
+
+Records, paren lists and exposing lists are left as they were.
 
 A comment directly above a declaration stays attached — no blank line between
 them:

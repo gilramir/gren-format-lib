@@ -4,7 +4,11 @@ module D25CommentKeepsItsRows exposing (..)
 -- re-spaces around it in both directions: it ADDS a blank row above an own-row
 -- comment inside a container, and it REMOVES the row break below one that leads
 -- an operator, pulling the comment up onto the previous row. gren-format does
--- neither. (#23 is the other half — elm-format breaking the CODE open.)
+-- neither, but for one exception: in a list (`[ ]`), a comment on a row of its
+-- own after an item gets one blank row above it, so groups of items under
+-- comments read as groups (geng-lang `m1a-fmt.md` §F24, Dnene127). Records and
+-- every other container keep the comment's rows, as `v` below shows. (#23 is
+-- the other half — elm-format breaking the CODE open.)
 --
 -- The entry says "what elm-format does to the comment's own rows", and a
 -- MULTI-LINE comment is the clearest case of it: elm-format re-lays-out the body
@@ -29,6 +33,7 @@ w =
 
 multiLineBody =
     [ 1
+
     {- note
        second row -}
     , 2

@@ -42,6 +42,7 @@ commentInRecord =
 -- A comment between items leaves fitting records flat
 commentBetween =
     [ { name = "circle", sides = 0 }
+
     -- a comment
     , { name = "tri", sides = 3 }
     ]

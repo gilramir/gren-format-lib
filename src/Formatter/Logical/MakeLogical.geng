@@ -771,7 +771,7 @@ processInstanceDecl modDecl root =
         rootWithDoc =
             processFunctionDoc modDecl.value.docs root
     in
-    makeAnnotationBranch { constraints = instance_.constraints, type_ = instance_.head }
+    makeAnnotationBranch { constraints = instance_.constraints, contextClose = instance_.contextClose, type_ = instance_.head }
         |> Result.andThen
             (\headNodes ->
                 traverseResult processInstanceMethodNode instance_.methods
@@ -868,29 +868,56 @@ processVariantNode isFirst locVariant =
                     )
 
 
-{-| A variant's doc comment, its rows after the first moved left by the
-column it was written at: the printer pads them to wherever it puts the
-doc's opening, so a doc written over rows keeps its shape, and keeps it on the next
-format. A row indented less than that keeps what it has. -}
+{-| A variant's doc comment, its rows after the first re-indented the way a
+multi-line block comment's are (`CommentBox.multiLineBlockCommentBox`): the
+least-indented row goes four columns in, under the text after the opening
+delimiter, and the rest keep their indent relative to it. The printer pads
+every row to wherever it puts the doc's opening, so a doc written over rows
+keeps its shape. A row of nothing but spaces, the one before a closing
+delimiter on a row of its own, is emptied, so that delimiter sits under the
+opening one.
+
+It is read from the rows alone, never from the column the doc was written
+at: subtracting that column made the result depend on the spaces before the
+opening (`fuzz-whitespace.py --mode stretch` moved the opening and not the
+rows, and the doc's body moved with it), where a block comment's does not.
+-}
 variantDocText : Located String -> String
 variantDocText doc =
     let
-        written =
-            doc.start.col - 1
+        indentOf row =
+            String.count row - String.count (String.trimLeft row)
 
-        unindent row =
-            let
-                spaces =
-                    String.count row - String.count (String.trimLeft row)
-            in
-            String.dropFirst (min spaces written) row
+        isContent row =
+            String.trim row /= ""
     in
     when String.split "\n" (String.replace "\r\n" "\n" doc.value) |> Array.popFirst is
         Nothing ->
             doc.value
 
         Just { first, rest } ->
-            String.join "\n" (Array.pushFirst first (Array.map unindent rest))
+            let
+                base =
+                    rest
+                        |> Array.keepIf isContent
+                        |> Array.map indentOf
+                        |> Array.minimum
+                        |> Maybe.withDefault 0
+
+                reindent row =
+                    if isContent row then
+                        String.repeat (variantDocBodyOffset + indentOf row - base) " "
+                            ++ String.trimLeft row
+
+                    else
+                        ""
+            in
+            String.join "\n" (Array.pushFirst first (Array.map reindent rest))
+
+
+variantDocBodyOffset : Int
+variantDocBodyOffset =
+    4
 
 
 {-| Emit one `type alias` declaration as an `StTypeAlias`
@@ -1069,14 +1096,14 @@ both parsers demand it, and the attribute is a line of its own above it — laid
 with a Geng body is, an attribute row, the annotation and then the equation, so
 it shares `StExternSignature`.
 -}
-processFunctionSignature : Maybe { at : Position, text : String } -> Located String -> Maybe { start : Position, constraints : Array Src.Constraint, type_ : Located Src.Type_ } -> (taken root : Builder.Builder LPNode) -> Result String (Builder.Builder LPNode)
+processFunctionSignature : Maybe { at : Position, text : String } -> Located String -> Maybe { start : Position, constraints : Array Src.Constraint, contextClose : Maybe Position, type_ : Located Src.Type_ } -> (taken root : Builder.Builder LPNode) -> Result String (Builder.Builder LPNode)
 processFunctionSignature attribute locName maybeType root =
     when maybeType is
         Nothing ->
             Ok root
 
-        Just { start = sigStart, constraints = constraints, type_ = locType } ->
-            makeAnnotationBranch { constraints = constraints, type_ = locType }
+        Just { start = sigStart, constraints = constraints, contextClose = contextClose, type_ = locType } ->
+            makeAnnotationBranch { constraints = constraints, contextClose = contextClose, type_ = locType }
                 |> Result.map
                     (\typeNodes ->
                         let

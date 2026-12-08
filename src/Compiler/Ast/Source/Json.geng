@@ -156,11 +156,12 @@ encValue v =
         ]
 
 
-encValueSig : { start : SP.Position, constraints : Array Src.Constraint, type_ : SP.Located Src.Type_ } -> Json.Value
+encValueSig : { start : SP.Position, constraints : Array Src.Constraint, contextClose : Maybe SP.Position, type_ : SP.Located Src.Type_ } -> Json.Value
 encValueSig sig =
     Json.object
         [ { key = "start", value = encPos sig.start }
         , { key = "constraints", value = Json.array encConstraint sig.constraints }
+        , { key = "contextClose", value = encMaybe encPos sig.contextClose }
         , { key = "type_", value = encLocated encType_ sig.type_ }
         ]
 
@@ -169,6 +170,7 @@ encAnnotation : Src.Annotation -> Json.Value
 encAnnotation ann =
     Json.object
         [ { key = "constraints", value = Json.array encConstraint ann.constraints }
+        , { key = "contextClose", value = encMaybe encPos ann.contextClose }
         , { key = "type_", value = encLocated encType_ ann.type_ }
         ]
 
@@ -206,6 +208,7 @@ encInstance : Src.Instance -> Json.Value
 encInstance instance_ =
     Json.object
         [ { key = "constraints", value = Json.array encConstraint instance_.constraints }
+        , { key = "contextClose", value = encMaybe encPos instance_.contextClose }
         , { key = "head", value = encLocated encType_ instance_.head }
         , { key = "methods", value = Json.array (encLocated (\rec -> encDef (Src.Define rec))) instance_.methods }
         ]

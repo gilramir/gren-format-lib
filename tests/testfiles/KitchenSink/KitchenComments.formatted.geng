@@ -137,6 +137,7 @@ processOrder ({ identifier, items, appliedDiscounts, flags } as inboundCart) =
     , notes =
         [ -- comment inside an array literal
           identifier
+
         -- comment between two array items
         , "items=" ++ String.fromInt (Array.length items)
         , {- block comment between two array items -} "discounts=" ++ String.fromInt (Array.length appliedDiscounts)
@@ -159,9 +160,11 @@ summariseCart ({ identifier, items, flags } as inboundCart) =
                     -- inline comment after the function being called
                     [ -- comment before the first argument-item of join
                       sku
+
                     -- comment between arguments
                     , "x" ++ String.fromInt quantity
                     , {- block comment between arguments -} "@"
+
                     -- comment before the last argument-item
                     , String.fromInt unitPriceCents ++ "¢"
                     ]

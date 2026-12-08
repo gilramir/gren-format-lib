@@ -17,6 +17,7 @@ opener =
 
 afterComma =
     [ "first"
+
     {- leads the second item -}
     , """
       bravo

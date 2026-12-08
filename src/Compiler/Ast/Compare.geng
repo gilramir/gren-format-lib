@@ -329,7 +329,7 @@ compareConstraint a b =
         ]
 
 
-constraintsOf : Maybe { start : SP.Position, constraints : Array Src.Constraint, type_ : Src.Type } -> Array Src.Constraint
+constraintsOf : Maybe { start : SP.Position, constraints : Array Src.Constraint, contextClose : Maybe SP.Position, type_ : Src.Type } -> Array Src.Constraint
 constraintsOf maybeSig =
     maybeSig
         |> Maybe.map .constraints

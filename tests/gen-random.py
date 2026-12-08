@@ -323,6 +323,15 @@ class Array(E):
 
 # Patterns. Single line by construction EXCEPT for an array/record pattern in
 # a parameter slot, which may carry a baked author-break — see `emit_pat_rows`.
+class Meant(E):
+    """`meant REASON EXPRESSION` (geng-lang m4-refine-t1.md TO23): the keyword,
+    a reason (a constructor name, qualified or not) and an argument-sized
+    expression. `broken` puts the expression on a row of its own below, which
+    the formatter keeps; a multi-row expression is always emitted broken."""
+    def __init__(self, reason, inner, broken=False):
+        self.reason, self.inner, self.broken = reason, inner, broken
+
+
 class Annot(E):
     """`(e : T)`, the expression annotation (geng-lang D358). `broken` puts the
     colon on a row below the expression, which the formatter keeps (D361); a
@@ -434,7 +443,12 @@ class TypeAliasDecl:
 
 
 class Variant:
-    def __init__(self, name, payload=None, lead=None, trailing=None):
+    def __init__(self, name, payload=None, lead=None, trailing=None, doc=None):
+        # doc: None, or (rows, gap, below): a `{-| -}` before the name, its
+        # rows as written (the first starts at the opener; later rows carry
+        # their own indentation), `gap` spaces between the separator and the
+        # opener, and `below` putting the name on the row after the doc.
+        self.doc = doc
         # payload: None | ("record", [(field, type, None), ...]) | ("args", [type, ...])
         # (the payload record's fields are always comment-free — see
         # emit_variant_payload — the trailing None keeps the triple shape
@@ -648,6 +662,8 @@ def multiline(n):
         return n.broken or any(multiline(v) for v in n.items)
     if isinstance(n, Annot):
         return n.broken or multiline(n.inner)
+    if isinstance(n, Meant):
+        return n.broken or multiline(n.inner)
     return False
 
 
@@ -685,6 +701,7 @@ def emit(n, col):
     if isinstance(n, Update): return emit_record(n.fields, n.base, n.broken, col)
     if isinstance(n, Array):  return emit_array(n, col)
     if isinstance(n, Annot):  return emit_annot(n, col)
+    if isinstance(n, Meant):  return emit_meant(n, col)
     raise ValueError("emit: unknown node " + type(n).__name__)
 
 
@@ -730,6 +747,16 @@ def emit_annot(n, col):
     out.append(pad(col + INDENT) + ": " + typ)
     out.append(pad(col) + ")")
     return out
+
+
+def emit_meant(n, col):
+    """`meant R x` on one row, or `meant R` and the expression on the row
+    below at `col`+4 -- the formatter's own layout for a broken one."""
+    head = "meant " + n.reason
+    if not n.broken and not multiline(n.inner):
+        return [head + " " + one_line(n.inner)]
+    inner = emit(n.inner, col + INDENT)
+    return [head, pad(col + INDENT) + inner[0]] + inner[1:]
 
 
 def emit_call(n, col):
@@ -1531,11 +1558,21 @@ def emit_union(d):
     header = "type " + d.name + "".join(" " + p for p in d.params)
     parts = []
     for i, v in enumerate(d.variants):
-        s = ("= " if i == 0 else "| ") + v.name
+        s = ("= " if i == 0 else "| ")
+        body = v.name
         if v.payload is not None:
-            s += " " + emit_variant_payload(v.payload)
+            body += " " + emit_variant_payload(v.payload)
         if v.trailing is not None:
-            s += " " + comment_text(v.trailing)
+            body += " " + comment_text(v.trailing)
+        if v.doc is None:
+            s += body
+        else:
+            rows, gap, below = v.doc
+            # The doc's later rows are written at their own columns, so they
+            # are joined bare; the name follows the last row's `-}`, or sits
+            # on the row below it at the separator's column + 2.
+            s = s[:1] + pad(gap) + "\n".join(rows)
+            s += ("\n" + pad(INDENT + 2) + body) if below else (" " + body)
         parts.append(s)
     lines = [header]
     if d.derives:
@@ -1807,6 +1844,11 @@ class Gen:
         # A type argument named and refined, an array's element (geng-lang
         # Dgmk25, m4-refine-wrap.md §WR30), likewise.
         self.elements_rng = random.Random(hash(rng.getstate()[1]) + 7)
+        # `meant` (geng-lang TO23), a variant's doc comment (TO24) and
+        # `@measure` (TO14), likewise.
+        self.meant_rng = random.Random(hash(rng.getstate()[1]) + 8)
+        self.vdocs_rng = random.Random(hash(rng.getstate()[1]) + 9)
+        self.measures_rng = random.Random(hash(rng.getstate()[1]) + 10)
         self.max_depth = max_depth
         self.crate = comment_rate
         self.cid = 0
@@ -2210,6 +2252,9 @@ class Gen:
         d = depth - 1
         if self.chance(0.05):
             return self.mk_annot(d)
+        # drawn on every call, so the stream stays in step
+        if self.meant_rng.random() < 0.04:
+            return self.mk_meant(d)
         if r < 0.14:  return self.mk_call(d)
         if r < 0.24:  return self.mk_binop(d)
         if r < 0.30:  return self.mk_pipeline(d)
@@ -2976,6 +3021,8 @@ class Gen:
             # drawn whatever the draws above gave, so the stream stays in step
             if self.candidates_rng.random() < 0.15 and not capability:
                 capability = "@candidate"
+            if self.measures_rng.random() < 0.05 and not capability:
+                capability = "@measure"
         return Decl(name, params, body, sig=sig, sig_broken=sig_broken,
                     doc=doc, lead=lead, trailing=trailing,
                     arrow_comment=arrow_comment,
@@ -3054,6 +3101,12 @@ class Gen:
             trailing = None  # a trailing comment on the body would be its own
         return ExternDecl(name, impls, sig, body=body, doc=doc, lead=lead, trailing=trailing)
 
+    def mk_meant(self, d):
+        reason = self.pick(["Input", "Unset", "Reason.Missing"])
+        inner = self.arg(d)
+        broken = multiline(inner) or self.chance(0.3)
+        return Meant(reason, inner, broken=broken)
+
     def mk_annot(self, d):
         inner = self.value(d)
         typ = self.gen_type(1)
@@ -3125,7 +3178,8 @@ class Gen:
             lead = self.comment() if self.chance(0.3) else None
             trailing = self.comment()
             payload = self.variant_payload(params)
-            variants.append(Variant(vname, payload, lead=lead, trailing=trailing))
+            variants.append(Variant(vname, payload, lead=lead, trailing=trailing,
+                                    doc=self.variant_doc()))
             kind = "none" if payload is None else payload[0]  # "none"/"record"/"args"->"value"
             self.declared_ctors.append((vname, "value" if kind == "args" else kind))
         # A `--` trailing comment or an own-line lead comment can't share the
@@ -3134,6 +3188,10 @@ class Gen:
         forced = any(v.lead is not None for v in variants) or \
                  any(v.trailing is not None and v.trailing[0] == "line" for v in variants)
         broken = forced or self.chance(0.5)
+        # A doc of several rows, or one with the name below it, needs the
+        # union's rows.
+        if any(v.doc is not None and (len(v.doc[0]) > 1 or v.doc[2]) for v in variants):
+            broken = True
         doc = self.doc_comment()
         lead = None
         if doc is None and self.chance(self.crate):
@@ -3158,6 +3216,25 @@ class Gen:
         affine = not derives and self.marks_rng.random() < 0.15
         return UnionDecl(name, params, variants, broken=broken, doc=doc,
                          lead=lead, trailing=trailing, derives=derives, affine=affine)
+
+    def variant_doc(self):
+        """A variant's doc comment, from its own stream: one row, or two to
+        three with each later row at its own indent -- deeper, shallower or
+        level with the opener, which is the shape a re-indent mishandles --
+        after 1 to 4 spaces, on the variant's row or the row above it."""
+        r = self.vdocs_rng
+        if r.random() >= 0.2:
+            return None
+        tag = "vd%d" % self.next_cid()
+        if r.random() < 0.5:
+            rows = ["{-| " + tag + " -}"]
+        else:
+            k = r.randint(1, 2)
+            rows = ["{-| " + tag]
+            for j in range(k):
+                rows.append(pad(r.randint(0, 14)) + ("- " if r.random() < 0.3 else "") + "row%d" % j)
+            rows[-1] += " -}"
+        return (rows, r.randint(1, 4), r.random() < 0.4)
 
     def infix_decl(self, i):
         assoc = self.pick(["left", "right", "non"])
@@ -4193,6 +4270,8 @@ def child_slots(n):
     elif isinstance(n, Paren):
         out.append((n.inner, _attr_setter(n, "inner")))
     elif isinstance(n, Annot):
+        out.append((n.inner, _attr_setter(n, "inner")))
+    elif isinstance(n, Meant):
         out.append((n.inner, _attr_setter(n, "inner")))
     elif isinstance(n, Call):
         out.append((n.fn, _attr_setter(n, "fn")))

@@ -36,7 +36,8 @@ updateAfter rec =
 -- A `--` (or a multi-line block comment) at a `,` or a `|` is the exception and
 -- keeps the row it was written on: those separators LEAD their row, so a
 -- comment above one strands nothing, and the two spellings really are tellable
--- apart.
+-- apart. In a list the own-row spelling also gets a blank row above it (§F24's
+-- list rule; divergence #25).
 sameRow =
     [ apple -- the red one
     , banana

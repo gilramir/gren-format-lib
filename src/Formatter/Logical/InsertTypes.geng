@@ -46,11 +46,11 @@ the list ends.
 makeAnnotationBranch : Src.Annotation -> Result String (Array LPNode)
 makeAnnotationBranch ann =
     makeSignatureBranch ann.type_
-        |> Result.map (\typeNodes -> makeContextNodes ann.type_.start ann.constraints ++ typeNodes)
+        |> Result.map (\typeNodes -> makeContextNodes ann.contextClose ann.constraints ++ typeNodes)
 
 
-makeContextNodes : { row : Int, col : Int } -> Array Src.Constraint -> Array LPNode
-makeContextNodes typeStart constraints =
+makeContextNodes : Maybe { row : Int, col : Int } -> Array Src.Constraint -> Array LPNode
+makeContextNodes recordedClose constraints =
     when Array.popFirst constraints is
         Nothing ->
             []
@@ -86,25 +86,20 @@ makeContextNodes typeStart constraints =
                     items =
                         Array.map (\c -> plainAcross (constraintNodes c)) constraints
 
-                    -- The parser records no position for the `)`. On one row it
-                    -- is taken to close where the last constraint ends. Across
-                    -- rows it renders on a row of its own below the last
-                    -- constraint, and it is taken to close there, with the `=>`
-                    -- after it: closed where the last constraint ends, a `--`
-                    -- written after that constraint fell outside the list,
-                    -- rendered after the `)`, and moved again on the reparse.
-                    -- Never past where the type starts, though: `Ord y) => x`
-                    -- on one row put the close on the definition's row below,
-                    -- and the signature took that row's comments.
-                    lastEnd =
-                        lastConstraintEnd firstConstraint others
-
+                    -- The `)` is where the parser read it (`contextClose`), so
+                    -- a comment written before it is the list's and one written
+                    -- after it is not, as with any bracket whose position the
+                    -- AST holds. It used to be guessed: the row below the last
+                    -- constraint, at column 1. A comment glued after a
+                    -- multi-line `-}` on that row then fell past the guess,
+                    -- tearing its run across the `)` (rule R1), and the torn
+                    -- half moved again on the reparse. Two or more constraints
+                    -- always have the parentheses, so the fallback is only
+                    -- for an AST built without them.
                     close =
-                        if multiLine && typeStart.row > lastEnd.row then
-                            { row = lastEnd.row + 1, col = 1 }
-
-                        else
-                            lastEnd
+                        Maybe.withDefault
+                            (lastConstraintEnd firstConstraint others)
+                            recordedClose
                 in
                 [ lpnBracketNode shape close items
                     |> lpnWithBracketStart firstConstraint.class.start

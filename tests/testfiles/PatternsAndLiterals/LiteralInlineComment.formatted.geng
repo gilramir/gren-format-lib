@@ -40,6 +40,7 @@ multiLineComment =
 -- A comment the author put on its own row keeps that row
 ownRowComment =
     [ 1
+
     {- own row -}
     , 2
     ]

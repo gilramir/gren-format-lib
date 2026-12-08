@@ -870,11 +870,12 @@ entry with no fixture, or a fixture with no entry.
     [Blank lines around comments](formatterRules.md#blank-lines-around-comments)): **a blank line
     separates statements and declarations — top-level units, `let` bindings, `when`
     cases, `if`/`else` branches — and never separates the parts of a single
-    expression.** A list, a record, a record type, a binop chain, and a pipeline
-    are each one expression, so no blank line ever falls between their parts,
-    including above a line-leading comment that belongs to one of them.
-    elm-format instead sets such a comment off with a blank line above it inside
-    a list or record. So
+    expression.** A record, a record type, a binop chain, and a pipeline are each
+    one expression, so no blank line ever falls between their parts, including
+    above a line-leading comment that belongs to one of them. elm-format instead
+    sets such a comment off with a blank line above it inside a list or record.
+    A list is the one exception, where gren-format now agrees with elm-format
+    ([#25](#divergence-25)). So
     given a record type in a signature that you wrote with a blank line before an
     inner `--` comment:
 
@@ -1379,7 +1380,7 @@ entry with no fixture, or a fixture with no entry.
     doesn't, and it will take one away — which direction depends on where the
     comment is, and neither is something gren-format does at all.
 
-    **It adds a blank line above a line-leading comment inside a container:**
+    **It adds a blank line above a line-leading comment inside a record:**
 
     ```gren
     -- you wrote (and gren-format keeps):    -- elm-format:
@@ -1397,7 +1398,7 @@ entry with no fixture, or a fixture with no entry.
     continuation rows:
 
     ```gren
-    -- you wrote (and gren-format keeps):
+    -- you wrote:
     v =
         [ 1
         {- note
@@ -1405,7 +1406,16 @@ entry with no fixture, or a fixture with no entry.
         , 2
         ]
 
-    -- elm-format (blank row added above, and `-}` given its own row):
+    -- gren-format (the list's blank line; the delimiters where you wrote them):
+    v =
+        [ 1
+
+        {- note
+           second row -}
+        , 2
+        ]
+
+    -- elm-format (the same blank line, and `-}` given its own row):
     v =
         [ 1
 
@@ -1419,6 +1429,15 @@ entry with no fixture, or a fixture with no entry.
     This is the same rule as the blank line above, not a second one — both are
     "what elm-format does to the comment's own rows". It is listed separately
     because it is **the single largest family in the comment-parity baseline**.
+
+    **In a list, the blank line is not a divergence.** Since 2026-12-07, a
+    comment on a line of its own after an item in a list (`[ ]`) gets one blank
+    line above it, and a run of them gets one above the run, before `]` too
+    ([Blank lines around comments](formatterRules.md#blank-lines-around-comments)).
+    It was asked for by a program whose vocabulary lists are grouped by topic
+    under comments, which ran together without it. It is decided from the
+    comments' stored roles, and the author's blank lines play no part. elm-format
+    does the same in a list. In a record the two still differ, as above.
 
     A single-line `{- -}` in front of an operator is not part of it. That rides
     the operator's row, the same answer `++` gives, and the two formatters agree
@@ -1440,7 +1459,8 @@ entry with no fixture, or a fixture with no entry.
     layout](howItWorks.md#why-this-design), applied to comments as well as code:
     a comment occupies the rows you wrote it on. Nothing is floated to give it
     air ([C5](commentHandling.md#c5--gren-format-adds-nothing-around-a-comment)),
-    and nothing is pulled up to close a gap you left.
+    except the blank line a list gives a comment on a line of its own, and
+    nothing is pulled up to close a gap you left.
 
 26. <a id="divergence-26"></a>**A comment trailing a `<|` rides that operator's row;
     elm-format drops it below onto the body's rows.** gren-format's flat `<|`

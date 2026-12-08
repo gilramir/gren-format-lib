@@ -1,0 +1,90 @@
+module ContextCommentRun exposing (glued, gluedLine, single, afterParen, inline, inlineAfter, instanceHead)
+
+-- A constraint list's `)` is where the parser read it, so a comment written
+-- before it stays in the list and one written after it stays out. A run of
+-- comments after the last constraint stays together, a multi-line one and
+-- what is glued after its `-}` included (rules R1, R2).
+
+
+glued :
+    ( Eq x
+    , Ord y {- one
+   two -} {- three
+   four -}
+    )
+    => x
+    -> Bool
+glued _ =
+    True
+
+
+gluedLine :
+    ( Eq x
+    , Ord y {- one
+   two -} -- three
+    )
+    => x
+    -> Bool
+gluedLine _ =
+    True
+
+
+single :
+    ( Eq x
+    , Ord y -- the last constraint's
+    )
+    => x
+    -> Bool
+single _ =
+    True
+
+
+afterParen :
+    ( Eq x
+    , Ord y
+    ) -- the list's
+    => x
+    -> Bool
+afterParen _ =
+    True
+
+
+inline : (Eq x, Ord y {- inside -}) => x -> Bool
+inline _ =
+    True
+
+
+inlineAfter : (Eq x, Ord y) {- outside -} => x -> Bool
+inlineAfter _ =
+    True
+
+
+instance
+    ( Eq k
+    , Eq v {- one
+   two -} -- three
+    ) => Eq (Pair k v) where
+    eq p q =
+        True
+
+
+class Foldable t where
+    fold :
+        ( Eq a
+        , Ord a {- one
+   two -} {- three -}
+        ) => a -> t -> a
+
+
+inLet : Int -> Int
+inLet n =
+    let
+        g :
+            ( Eq q
+            , Ord q {- one
+   two -} -- three
+            ) => q -> Bool
+        g _ =
+            True
+    in
+    n

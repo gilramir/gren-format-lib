@@ -15,6 +15,7 @@ recordLiteral =
 arrayLiteral =
     [ 1
     , 2
+
     {- before the closing bracket -}
     ]
 

@@ -9,6 +9,7 @@ foo x y =
 
         False ->
             2
+
     -- second item is also a when expression
     , when y is
         True ->

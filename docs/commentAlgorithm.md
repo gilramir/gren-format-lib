@@ -2048,7 +2048,21 @@ Three of those deserve emphasis, because they cover holes that look covered:
   hole, stated rather than papered over: torn with the mover written *second*, the
   output comes out in source order and nothing in this repo can see it at all.
   That case is pinned by a fixture and was found by enumerating the grid, not by a
-  gate.
+  gate. **One reordering is owed, and the oracle allows it:** inside an
+  `exposing ( … )` list, and among the imports, which are sorted the same way. There a run's members can belong to different names —
+  in `(classify, -- a` ⏎ `-- b` ⏎ `clamp)` the first trails `classify` and the
+  second leads `clamp`, the split R5's suffix makes in any list — and sorting
+  puts `clamp` first. So there the order is required only between members
+  written together, nothing but spaces between one's end and the next's start
+  (a member glued after a multi-line `-}` included, R1), which share an owner.
+  Everywhere else it is required throughout (`sorting_explains_reorder` in
+  `fuzz-idempotency.py`). Until it allowed this, `--run 2` and `--mix-pairs`
+  over the dirty fixtures, whose exposing lists are unsorted, reported every
+  such gap; the sweeps of 2026-08 ran before the dirty half was swept. Two
+  comments at two gaps (`--pairs`) find the import case: `import {- a -} Delta`
+  and a run leading `import Charlie` below it come out in the sort's order, each
+  with its import, and the order is again required only within a run written
+  together.
 
 **What the gates report.** Run them; the numbers move. What is worth knowing is
 the *shape* of the result, which has been stable:

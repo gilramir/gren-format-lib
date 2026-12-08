@@ -9,7 +9,7 @@ type Reason
       Unset
     | Plain
     | {-| a word,
-      over two lines -}
+          over two lines -}
       Said String
 
 

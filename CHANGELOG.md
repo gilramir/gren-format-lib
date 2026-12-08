@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A comment on a line of its own in a list gets a blank line above it**
+  (geng-lang `m1a-fmt.md` §F24, Dnene127, ohnotype's wishlist item 6). In a
+  list (`[ ]`, a literal or a pattern), one blank line goes above such a
+  comment after an item, or above a run of them, before `]` too, so groups
+  of items under comments read as groups. It is decided from the comments'
+  stored roles, never from the author's blank lines. A comment after `[`,
+  one trailing an item and one leading the next item are untouched, and
+  records keep their rows. It is rule C5's one exception, and in lists it
+  closes divergence #25.
+
 ### Removed
 
 - **Only `Formatter` is exposed** (geng-lang `releasing.md` Dnene118):
@@ -16,6 +28,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the tests compile them from `src/`.
 
 ### Fixed
+
+- **A run of comments after a constraint context's last constraint stays
+  together, inside the list** (geng-lang `m1a-fmt.md` §F24). `( Eq x` ⏎
+  `, Ord y {- one` ⏎ `two -} -- three` ⏎ `)` put `-- three` after the `)`,
+  and the next format moved it again. The `)` had no recorded position and
+  was guessed to sit at the start of the row below the last constraint, so a
+  comment glued after a multi-line `-}` on that row fell past it. The parser
+  now records the `)` (`contextClose` on an annotation, a signature and an
+  instance, in compiler-common), so a comment written before it stays in the
+  list and one written after it stays out. `(Eq x, Ord y {- c -}) => x` keeps
+  its comment inside too, where it used to move it after the `=>`.
+
+- **A variant's doc comment of several rows formats the same whatever the
+  spaces before its `{-|`** (geng-lang `m1a-fmt.md` §F24). Its later rows were
+  moved left by the column the doc was written at, so writing the `{-|`
+  further right moved the doc's body with it, and `fuzz-whitespace.py`
+  found the output changing. They are now re-indented as a block comment's
+  are: the least-indented row goes four columns in, under the text after
+  `{-| `, and the rest keep their indent relative to it. A row written level
+  with the `{-|` now goes under the text.
+
+- **A list, record or update written across rows with a lambda in it stays
+  across rows** (geng-lang `m1a-fmt.md` §F24). `[ \a -> y` ⏎ `, 1` ⏎ `]` was
+  joined onto one row: the fork's compiler-common ended a lambda past the
+  spaces after its body, on the next `,`'s row, so each item looked written on
+  one row with the next. Stock Gren never did this. The parser now ends a
+  lambda where its body does, and the formatter's output matches stock
+  gren-format's.
 
 - **A module with thousands of declarations, or a list with thousands of
   items, formats in time proportional to its size.** Six places built an

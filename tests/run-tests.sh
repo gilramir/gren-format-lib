@@ -40,6 +40,9 @@ if [ ! -f "$compiler/app" ]; then
   exit 1
 fi
 export PATH="$geng_lang/.devbox/nix/profile/default/bin:$PATH"
+# The standard library is the tree's std/ (geng-lang releasing.md §RL15),
+# which the front end does not find beside vendor/gren-lang/compiler.
+export GENG_STD="${GENG_STD:-$geng_lang/std}"
 
 # A failed build must NOT fall through to `node app` — the app from the previous
 # build is still sitting there, so running it reports a green for the code as it

@@ -1,0 +1,160 @@
+module ListCommentGroups exposing (..)
+
+-- In a list, a comment on a line of its own after an item gets one blank
+-- line above it, whatever the author wrote; a run of them gets one above the
+-- whole run. Records and paren lists do not (rule C5's one exception).
+
+
+writtenWithBlankLines =
+    [ -- the home row
+      "asdf"
+    , "jkl;"
+
+    -- the top row
+    , "qwer"
+    , "uiop"
+
+    -- numbers
+    , "1234"
+    ]
+
+
+writtenTight =
+    [ -- the home row
+      "asdf"
+    , "jkl;"
+
+    -- the top row
+    , "qwer"
+
+    -- numbers
+    , "1234"
+    ]
+
+
+manyBlankLines =
+    [ 1
+
+    -- three blank lines above, one kept
+    , 2
+    ]
+
+
+blankBetweenPlainItems =
+    [ 1
+    , 2
+    ]
+
+
+runOfComments =
+    [ 1
+
+    -- first of a run
+    {- second of a run -}
+    -- third, after a blank
+    , 2
+    ]
+
+
+beforeClosingBracket =
+    [ 1
+    , 2
+
+    -- after the last item
+    ]
+
+
+runBeforeClosingBracket =
+    [ 1
+
+    -- one
+    -- two
+    ]
+
+
+afterOpeningBracket =
+    [ -- leads the first item
+      1
+    , 2
+    ]
+
+
+trailingThenOwnLine =
+    [ "foo" {- trails foo,
+               and goes on -}
+
+    -- starts a group
+    , "bar"
+    ]
+
+
+trailingLineComment =
+    [ 1 -- trails one
+    , 2
+    ]
+
+
+leadsNextItem =
+    [ 1
+    , {- leads two -} 2
+    , 3
+    ]
+
+
+nested =
+    [ [ 1
+
+      -- inner group
+      , 2
+      ]
+
+    -- outer group
+    , [ 3 ]
+    ]
+
+
+listInRecordInList =
+    [ { name = "a"
+      , items =
+            [ 1
+
+            -- inner
+            , 2
+            ]
+      }
+    ]
+
+
+recordUnchanged =
+    { a = 1
+    -- a record keeps its rows
+    , b = 2
+    }
+
+
+emptyWithComment =
+    [
+        -- nothing yet
+    ]
+
+
+pattern list =
+    when list is
+        [ a
+
+        -- a pattern is a list too
+        , b
+        ] ->
+            a + b
+
+        _ ->
+            0
+
+
+argument =
+    List.concat
+        [ [ 1 ]
+
+        -- the second part
+        , [ 2 ]
+        ]

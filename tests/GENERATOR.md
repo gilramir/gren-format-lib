@@ -439,7 +439,12 @@ types, and `infix` fixity declarations. Geng refuses `port module` and
 **Geng's declarations** (geng-lang `m1a-fmt.md` §F18). A signature may carry a
 constraint context of one to three constraints, flat or as its own segment of
 an author-broken signature (D116), and a signed value may sit under
-`@capability` or `@inline`. A custom type may carry `@derive(...)`. Four declaration kinds
+`@capability`, `@inline`, `@candidate` or `@measure`. A custom type may carry
+`@derive(...)` or `@affine`, and a variant a doc comment (geng-lang TO24): one
+row, or two or three whose later rows are each at an indent of their own,
+after one to four spaces, on the separator's row or with the name on the row
+below. Those indents are what found `m1a-fmt.md` §F24's re-indent bug, so they
+are drawn deeper, shallower and level with the opener. Four declaration kinds
 are Geng's alone: a `class` with one to three methods, some constrained, or
 none; an `instance` with a context and a head that is a name or an
 application, and one or two methods; `@prim("…")` over an annotation; and one
@@ -460,9 +465,9 @@ a bare lambda; `<|` **continuation chains** (`seed <| \p ->` steps closed by a
 body) in both the aligned and the staircase spelling, with an own-line comment
 run between two steps; record literals and updates; arrays; `let`/`in`, including
 let-bound functions; `when`/`is`; `if`/`then`/`else`; lambdas; calls; field
-access; parentheses; and Geng's `(e : T)` annotation (D358), on one row or
+access; parentheses; Geng's `(e : T)` annotation (D358), on one row or
 with `: T` on a row below at `(`+4, always the latter when the expression spans
-rows. Atoms are ints (decimal and hex), floats (plain and
+rows; and `meant REASON x` (TO23), on one row or with `x` on the row below. Atoms are ints (decimal and hex), floats (plain and
 scientific), strings, `"""…"""` multi-line strings, chars, vars, qualified names,
 constructors, accessors and operator references.
 

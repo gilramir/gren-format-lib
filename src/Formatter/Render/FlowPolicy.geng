@@ -330,8 +330,12 @@ No arm here ever emits a blank line before an item. Blank lines separate
 statements and declarations — top-level units, `let` bindings, `when` cases,
 `if`/`else` branches — and those are placed by `Formatter.Logical.VerticalSpace`
 as `EmptyLine` markers before the flow ever reaches this layer. Inside a single
-expression — a pipeline, a binop chain, a list, a record — the parts are never
-separated by a blank line, including a line-leading comment on a part.
+expression — a pipeline, a binop chain, a list, a record — the parts are not
+separated by a blank line here, a line-leading comment on a part included. The
+one exception is not this procedure's: in a list (`[ ]`), a run of comments on
+lines of their own after an item gets one blank line above it, and
+`MakeRenderBox.commentBracketListBox` places it from the comments' stored roles
+(geng-lang `m1a-fmt.md` §F24, Dnene127).
 -}
 decide : FlowConfig -> FlowState -> ItemFacts -> Decision
 decide config state facts =

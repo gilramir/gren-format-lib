@@ -3851,11 +3851,36 @@ commentBracketListBox bracket nodes =
                                 flushedPending
                                     ++ Array.map (\c -> { box = c.box, isComment = True }) state.lead
 
+                            -- Rule C5's one exception: in a list (`[ ]`, an
+                            -- array literal or pattern), a run of comments on
+                            -- lines of their own after an item gets one blank
+                            -- line above it, before `]` too. It is decided from
+                            -- the entries alone, which the stored roles made, so
+                            -- the author's own blank lines play no part, and a
+                            -- reparse sees the same roles and the same entries.
+                            -- An entry is a comment on a line of its own exactly
+                            -- when `isComment` is set: a comment that trails an
+                            -- item is glued into that item's entry, and one that
+                            -- leads an item is glued after its `[ ` or `, `.
+                            -- Records and paren lists are left as they were.
+                            separatesRuns =
+                                bracket == ListSquare
+
                             assembled =
                                 Array.foldl
                                     (\entry acc ->
                                         if entry.isComment then
-                                            { acc | boxes = Array.pushLast entry.box acc.boxes }
+                                            { acc
+                                                | boxes =
+                                                    if separatesRuns && acc.seenText && not acc.afterComment then
+                                                        acc.boxes
+                                                            |> Array.pushLast B.blankLine
+                                                            |> Array.pushLast entry.box
+
+                                                    else
+                                                        Array.pushLast entry.box acc.boxes
+                                                , afterComment = True
+                                            }
 
                                         else
                                             let
@@ -3868,9 +3893,10 @@ commentBracketListBox bracket nodes =
                                             in
                                             { boxes = Array.pushLast (B.prefix pref entry.box) acc.boxes
                                             , seenText = True
+                                            , afterComment = False
                                             }
                                     )
-                                    { boxes = [], seenText = False }
+                                    { boxes = [], seenText = False, afterComment = False }
                                     allEntries
                         in
                         B.stack1 (Array.pushLast (B.line (B.punc right)) assembled.boxes)

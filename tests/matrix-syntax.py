@@ -1652,7 +1652,7 @@ def check_comment_cell(cell):
         # axis: a run torn across a separator and put back in the wrong order is
         # a stable fixed point, so `fuzz-idempotency.marker_check` (imported, not
         # copied) additionally requires `¤1 … ¤n` to come out in source order.
-        bad = _fuzz.marker_check(formatted, len(RUN_MEMBERS[cell["kind"]]))
+        bad = _fuzz.marker_check(formatted, len(RUN_MEMBERS[cell["kind"]]), source)
         if bad:
             return result(kind_result="comment-count", output=formatted, detail=bad)
 

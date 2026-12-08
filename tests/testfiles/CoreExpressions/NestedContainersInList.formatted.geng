@@ -12,6 +12,7 @@ plainRecords =
 commentedRecords =
     fromTree
         [ { label = "first", item = string "one" }
+
         -- a comment between items
         , { label = "second", item = string "two" }
         , { label = "third", item = string "three" }

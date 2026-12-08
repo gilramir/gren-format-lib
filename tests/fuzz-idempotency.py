@@ -74,7 +74,7 @@ import concurrent.futures
 import json
 import os
 import pathlib
-
+import re
 import subprocess
 import sys
 import tempfile
@@ -629,12 +629,116 @@ def mix_sequences(length):
     return seqs
 
 
-def marker_check(out, n):
+def sorted_list_spans(src):
+    """The `(open, close)` offsets of every `exposing ( … )` list in `src`: the
+    lists `SortSymbols` reorders. Comments and literals are masked first, so a
+    `)` inside a comment (`{- pins above the ) -}`) does not close one."""
+    masked = mask_noncode(src)
+    spans = []
+    for m in re.finditer(r"\bexposing\b", masked):
+        j = m.end()
+        while j < len(masked) and masked[j] in " \t\r\n":
+            j += 1
+        if j >= len(masked) or masked[j] != "(":
+            continue
+        depth, k = 0, j
+        while k < len(masked):
+            if masked[k] == "(":
+                depth += 1
+            elif masked[k] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            k += 1
+        spans.append((j, k))
+    imports = import_block_span(masked)
+    if imports:
+        spans.append(imports)
+    return spans
+
+
+def import_block_span(masked):
+    """`(start, end)` of the module's imports, which `SortSymbols` sorts too,
+    each import taking the comments above and beside it along. It runs from
+    the code before the first `import` (the header's end), over the comment
+    and blank rows between, to the first row after the last `import` that
+    starts a declaration in column 1. `masked` has comments and literals
+    blanked, so a comment row is blank in it. None without imports."""
+    rows = masked.split("\n")
+    starts = [0]
+    for r in rows:
+        starts.append(starts[-1] + len(r) + 1)
+    # A comment glued in front of an import is blank here, so an import row
+    # may start with blanks.
+    is_import = [r.lstrip().startswith("import ") for r in rows]
+    first = next((i for i, imp in enumerate(is_import) if imp), None)
+    if first is None:
+        return None
+    last = max(i for i, imp in enumerate(is_import) if imp)
+    top = first
+    while top > 0 and rows[top - 1].strip() == "":
+        top -= 1
+    bottom = last + 1
+    while bottom < len(rows) and not (rows[bottom][:1].strip() and not is_import[bottom]):
+        bottom += 1
+    return (starts[top] - 1, starts[bottom] - 1 if bottom < len(rows) else len(masked))
+
+
+def _marker_comment_span(src, i):
+    """`(start, end)` of the comment carrying marker `¤i` in the spliced source."""
+    p = src.index(f"¤{i}")
+    start = max(src.rfind("{-", 0, p), src.rfind("--", 0, p))
+    if src.startswith("{-", start):
+        end = src.index("-}", p) + 2
+    else:
+        end = src.find("\n", p)
+        end = len(src) if end == -1 else end
+    return start, end
+
+
+def sorting_explains_reorder(src, out, n):
+    """True when a reordered run is what sorting an exposing list, or the
+    imports, does to it.
+
+    `SortSymbols` reorders the names of an `exposing ( … )` list, and a comment
+    travels with the name it was written beside (C1, `commentAlgorithm.md` §4.7):
+    in `(classify, -- ¤1` ⏎ `-- ¤2` ⏎ `clamp)` the first member trails `classify`
+    and the second, on its own row, leads `clamp` — the same split a square list
+    makes (R5's suffix), invisible there only because nothing is reordered. Sort
+    `clamp` first and `¤2` comes out before `¤1`, correctly.
+
+    So inside an exposing list the source order is owed only between members
+    WRITTEN TOGETHER — nothing but spaces between one's end and the next's
+    start, which includes a member glued after a multi-line `-}` (R1). Those
+    share an owner, and they must still come out in order. Members a row break,
+    a separator or a name divides may belong to different names, and their
+    order is the sort's to decide. Sorting imports moves a comment with its
+    import the same way: `import {- ¤1 -} Delta` above a comment run `¤2`
+    that leads `import Charlie` comes out after it. Every member must sit in an
+    exposing list or the import block; anywhere else the order check is
+    unconditional."""
+    spans = sorted_list_spans(src)
+    comment = [_marker_comment_span(src, i) for i in range(1, n + 1)]
+    if not all(any(a < s < b for a, b in spans) for s, _ in comment):
+        return False
+    offsets = [out.index(f"¤{i}") for i in range(1, n + 1)]
+    for k in range(n - 1):
+        between = src[comment[k][1] : comment[k + 1][0]]
+        if between.strip(" \t") == "" and offsets[k] > offsets[k + 1]:
+            return False
+    return True
+
+
+def marker_check(out, n, src=None):
     """None if the run came through the format intact, else what went wrong.
 
     Three failures, and only the first is visible to format¹ == format²: a
     formatter can drop, duplicate or reorder a comment and still be a stable
-    fixed point."""
+    fixed point.
+
+    `src` is the spliced input. With it, a reordering that sorting an exposing
+    list accounts for is not a finding (`sorting_explains_reorder`); without
+    it, every reordering is."""
     total = out.count("¤")
     if total != n:
         return (
@@ -650,6 +754,8 @@ def marker_check(out, n):
             return f"marker ¤{i} appears {c} times in the output, expected once"
         offsets.append(out.index(f"¤{i}"))
     if offsets != sorted(offsets):
+        if src is not None and sorting_explains_reorder(src, out, n):
+            return None
         return f"the run came back out of source order (¤1…¤{n} at {offsets})"
     return None
 
@@ -734,13 +840,14 @@ def check_pair(base, src, ga, ka, gb, kb):
     workdir = worker_workdir(base)
     markers = 2
 
-    r = run_show(workdir, splice_pair(src, ga, ka, gb, kb))
+    spliced = splice_pair(src, ga, ka, gb, kb)
+    r = run_show(workdir, spliced)
     blob = r.stdout + r.stderr
     if "FAILED TO PARSE" in blob or "Could not format" in blob:
         return ("skip", (ga, gb), "")
     if r.returncode != 0 or not r.stdout.strip():
         return ("bug", (ga, gb), r.stderr.strip())
-    bad = marker_check(r.stdout, markers)
+    bad = marker_check(r.stdout, markers, spliced)
     if bad:
         return ("bug", (ga, gb), bad)
     return ("ok", (ga, gb), "")
@@ -816,13 +923,14 @@ def check_gap(base, src, g, splice=splice_block, text=MARKER, markers=1):
     the outcome. Runs on a pool worker; uses that worker's isolated project
     dir."""
     workdir = worker_workdir(base)
-    r = run_show(workdir, splice(src, g, text))
+    spliced = splice(src, g, text)
+    r = run_show(workdir, spliced)
     blob = r.stdout + r.stderr
     if "FAILED TO PARSE" in blob or "Could not format" in blob:
         return ("skip", g, "")
     if r.returncode != 0 or not r.stdout.strip():
         return ("bug", g, r.stderr.strip())
-    bad = marker_check(r.stdout, markers)
+    bad = marker_check(r.stdout, markers, spliced)
     if bad:
         return ("bug", g, bad)
     return ("ok", g, "")

@@ -950,8 +950,9 @@ b =
 
 ## C5 — gren-format adds nothing around a comment
 
-No blank line above or below a comment **because of** the comment. No floating a
-comment out onto a line of its own to give it room.
+No blank line above or below a comment **because of** the comment, with one
+exception, a list's (below). No floating a comment out onto a line of its own to
+give it room.
 
 ```gren
 -- you write, and gren-format keeps (no blank line inserted above the comment):
@@ -964,6 +965,28 @@ a =
 
 (elm-format does insert a blank line here — see
 [the divergence catalogue](elmFormatComparison.md).)
+
+**The one exception is a list** (`[ ]`, a literal or a pattern). There, a
+comment on a line of its own after an item, or a run of them, always gets one
+blank line above it, before `]` too, so comment-headed groups of items read as
+groups:
+
+```gren
+a =
+    [ 1
+
+    -- about two
+    , 2
+    ]
+```
+
+It is decided from the comments' stored roles alone. A comment with its own
+line after an item is a `LeadsLine` entry in the list. A trailing or leading
+comment is glued into its item's line and never counts. The author's blank
+lines are never read, so a reparse finds the same roles and makes the same
+output. The record above it, `{ a = 1` with `-- about two` on its own line, is
+left without one (see
+[formatterRules.md](formatterRules.md#blank-lines-around-comments)).
 
 A comment written on an operator's line stays on that line — whether you put it
 before the operator or after it — rather than being given a line of its own:
