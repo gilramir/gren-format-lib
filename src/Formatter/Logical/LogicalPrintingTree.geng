@@ -627,6 +627,11 @@ type PrefixKind
     -- `m4-refine-t1.md` TO24): its children are the doc, a `DocComment`,
     -- and the variant, stacked in one column after the separator
     | PrefixVariantDoc String
+    -- a class method's doc comment (geng-lang `geng-doc.md` Dnene128): no
+    -- glyph; its children are the doc, a `DocComment`, and the method,
+    -- stacked in the methods' column, so a comment before the doc anchors
+    -- on it and the doc's later rows move with the block
+    | PrefixMethodDoc
 
 
 {-| The literal glyph a `PrefixGlue` prints: `-` for negation, `\` for a
@@ -647,6 +652,9 @@ prefixGlyph kind =
 
         PrefixVariantDoc separator ->
             separator ++ " "
+
+        PrefixMethodDoc ->
+            ""
 
 
 {-| Does a same-row comment trailing this prefix's content belong to it (glue
@@ -669,6 +677,9 @@ gluesTrailingComment kind =
             True
 
         PrefixVariantDoc _ ->
+            True
+
+        PrefixMethodDoc ->
             True
 
 

@@ -813,6 +813,20 @@ peelLeadingRows { requireAttribute } children =
             |> Result.map (\rows -> { rows = rows, rest = Array.dropFirst prefixLength children })
 
 
+{-| One member of a class's or an instance's body as a flow, or, for a class
+method with a doc comment (geng-lang `geng-doc.md` Dnene128), the doc stacked
+above the method (`docAboveBox`).
+-}
+blockMemberBox : RenderNode -> Result String Box
+blockMemberBox member =
+    when rnShape member is
+        PrefixGlue PrefixMethodDoc ->
+            docAboveBox PrefixMethodDoc (rnChildren member)
+
+        _ ->
+            buildFlowBox grenIndent (rnChildren member)
+
+
 {-| A `class` / `instance` body: one member per line, always.
 
 Neither declaration has a one-line form in the grammar, so there is no author
@@ -867,7 +881,7 @@ buildBlockBody spaced bodyNode =
                                     |> Result.map (\box -> { acc | leading = Array.pushLast box acc.leading })
 
                         else
-                            buildFlowBox grenIndent (rnChildren child)
+                            blockMemberBox child
                                 |> Result.map
                                     (\memberBox ->
                                         { groups = Array.pushLast (B.stack1 (Array.pushLast memberBox acc.leading)) acc.groups
@@ -975,6 +989,37 @@ makeUnionBodyBox bodyNode =
                             -- fine via B.stack1/B.prefix.
                             makeUnionBodyVerticalBox nodes
                 )
+
+
+{-| A doc comment's rows and, below them, what it documents, in one column
+after the prefix's glyph: a variant's `= ` or `| ` (geng-lang
+`m4-refine-t1.md` TO24), or nothing for a class method (`geng-doc.md`
+Dnene128). `B.prefix` pads every row after the first by the glyph's width,
+which is what puts a variant's name, and its doc's later rows, under the
+opening delimiter.
+-}
+docAboveBox : PrefixKind -> Array RenderNode -> Result String Box
+docAboveBox kind children =
+    when Array.popFirst children is
+        Just { first, rest } ->
+            when rnShape first is
+                DocComment text ->
+                    buildFlowBox 0 rest
+                        |> Result.map
+                            (\documented ->
+                                B.prefix (B.literal (prefixGlyph kind))
+                                    (B.stack1
+                                        (Array.map (\row -> B.line (B.literal row)) (String.split "\n" ("{-|" ++ text ++ "-}"))
+                                            ++ [ documented ]
+                                        )
+                                    )
+                            )
+
+                _ ->
+                    Err "unreachable: a doc prefix holds its doc first"
+
+        Nothing ->
+            Err "unreachable: a doc prefix holds its doc first"
 
 
 {-| One variant: its separator, name and payload as a flow, or, when it has a
@@ -3142,26 +3187,12 @@ makePBox shape children =
             -- column after `= ` or `| `. `B.prefix` pads every row after the
             -- first by the separator's width, which is what puts the name
             -- (and a doc's later rows) under the `{-|`.
-            when Array.popFirst children is
-                Just { first, rest } ->
-                    when rnShape first is
-                        DocComment text ->
-                            buildFlowBox 0 rest
-                                |> Result.map
-                                    (\variant ->
-                                        B.prefix (B.literal (prefixGlyph (PrefixVariantDoc separator)))
-                                            (B.stack1
-                                                (Array.map (\row -> B.line (B.literal row)) (String.split "\n" ("{-|" ++ text ++ "-}"))
-                                                    ++ [ variant ]
-                                                )
-                                            )
-                                    )
+            docAboveBox (PrefixVariantDoc separator) children
 
-                        _ ->
-                            Err "unreachable: a variant's doc prefix holds its doc first"
-
-                Nothing ->
-                    Err "unreachable: a variant's doc prefix holds its doc first"
+        PrefixGlue PrefixMethodDoc ->
+            -- A class method's doc comment (geng-lang `geng-doc.md`
+            -- Dnene128): the same stack with no glyph before it.
+            docAboveBox PrefixMethodDoc children
 
         PrefixGlue prefix ->
             -- Glue a prefix onto its inner with no space: `\x`/`\[ … ]` (lambda

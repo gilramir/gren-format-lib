@@ -472,10 +472,13 @@ class UnionDecl:
 
 class ClassDecl:
     """`class Name a where` and its methods, or `class Name a` with none.
-    methods: [(name, ctx, type)] -- ctx a constraint list, see `ctx_text`."""
-    def __init__(self, name, var, methods, doc=None, lead=None, trailing=None):
+    methods: [(name, ctx, type)] -- ctx a constraint list, see `ctx_text`.
+    method_docs: a doc's rows or None for each method (geng-lang
+    geng-doc.md Dnene128), or None for no docs at all."""
+    def __init__(self, name, var, methods, doc=None, lead=None, trailing=None, method_docs=None):
         self.name, self.var, self.methods = name, var, methods
         self.doc, self.lead, self.trailing = doc, lead, trailing
+        self.method_docs = method_docs
 
 
 class InstanceDecl:
@@ -1530,8 +1533,15 @@ def emit_class(d):
     head = "class " + d.name + " " + d.var
     if not d.methods:
         return [head]
-    return [head + " where"] + [pad(INDENT) + m + " : " + ctx_text(ctx) + emit_type(t)
-                                for m, ctx, t in d.methods]
+    out = [head + " where"]
+    for i, (m, ctx, t) in enumerate(d.methods):
+        doc = d.method_docs[i] if d.method_docs else None
+        if doc:
+            # the opener at the method's column, later rows where drawn
+            out.append(pad(INDENT) + doc[0])
+            out.extend(doc[1:])
+        out.append(pad(INDENT) + m + " : " + ctx_text(ctx) + emit_type(t))
+    return out
 
 
 def emit_instance(d):
@@ -1849,6 +1859,9 @@ class Gen:
         self.meant_rng = random.Random(hash(rng.getstate()[1]) + 8)
         self.vdocs_rng = random.Random(hash(rng.getstate()[1]) + 9)
         self.measures_rng = random.Random(hash(rng.getstate()[1]) + 10)
+        # a class method's doc comment (geng-lang geng-doc.md Dnene128)
+        self.mdocs_rng = random.Random(hash(rng.getstate()[1]) + 11)
+        self.mdoc_count = 0
         self.max_depth = max_depth
         self.crate = comment_rate
         self.cid = 0
@@ -3062,8 +3075,10 @@ class Gen:
                 ctx = self.ctx() if self.chance(0.25) else []
                 methods.append(("m%d_%d" % (i, j), ctx, self.gen_type(2)))
         doc, lead, trailing = self.geng_decl_trimmings()
+        method_docs = [self.method_doc() for _ in methods]
         return ClassDecl("Class%d" % i, self.pick(["a", "f", "t"]), methods,
-                         doc=doc, lead=lead, trailing=trailing)
+                         doc=doc, lead=lead, trailing=trailing,
+                         method_docs=method_docs if any(method_docs) else None)
 
     def instance_decl(self, i):
         ctx = self.ctx() if self.chance(0.4) else []
@@ -3235,6 +3250,27 @@ class Gen:
                 rows.append(pad(r.randint(0, 14)) + ("- " if r.random() < 0.3 else "") + "row%d" % j)
             rows[-1] += " -}"
         return (rows, r.randint(1, 4), r.random() < 0.4)
+
+    def method_doc(self):
+        """A class method's doc comment (geng-lang geng-doc.md Dnene128), from
+        its own stream and with its own tags, so no other draw or comment tag
+        moves: one row, or two to three with each later row at its own
+        column, deeper, shallower or level with the opener, or in column 1."""
+        r = self.mdocs_rng
+        if r.random() >= 0.25:
+            return None
+        tag = "md%d" % self.mdoc_count
+        self.mdoc_count += 1
+        if r.random() < 0.5:
+            return ["{-| " + tag + " -}"]
+        rows = ["{-| " + tag]
+        for j in range(r.randint(1, 2)):
+            rows.append(pad(r.randint(0, 14)) + ("- " if r.random() < 0.3 else "") + "row%d" % j)
+        if r.random() < 0.5:
+            rows[-1] += " -}"
+        else:
+            rows.append(pad(r.randint(0, 8)) + "-}")
+        return rows
 
     def infix_decl(self, i):
         assoc = self.pick(["left", "right", "non"])

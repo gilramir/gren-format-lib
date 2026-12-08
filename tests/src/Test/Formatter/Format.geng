@@ -658,6 +658,7 @@ classesSuite fsPerm =
             , assertPrettyIn fsPerm "Classes" "comments in a class or instance body stay with their members: one leading a member's row stacks above it with no blank line between, one after a member on its row stays there, and one beside a body-less class stays on its row" "ClassBodyComments"
             , assertPrettyIn fsPerm "Classes" "a `--` inside a class or instance head puts the rest of the head on a continuation row +4, not in column 1, where it would read as a new declaration" "HeadLineComment"
             , assertPrettyIn fsPerm "Classes" "`@derive(...)` written across rows comes back on one row, as does a type head the author broke under it" "DeriveAuthorBreaks"
+            , assertPrettyIn fsPerm "Classes" "a method's doc comment sits on the row above it at the methods' column, its later rows keeping their shape with the least-indented one under the `{-|`, as a top-level doc's do, and a comment before the doc stays above it (geng-lang geng-doc.md Dnene128)" "MethodDoc"
             ]
         }
 

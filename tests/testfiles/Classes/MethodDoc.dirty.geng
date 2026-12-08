@@ -1,0 +1,30 @@
+module MethodDoc exposing (x)
+
+
+{-| Equality. -}
+class Eq a where
+    {-| Whether two are equal. -}
+    eq : a -> a -> Bool
+    ne : a -> a -> Bool
+    {-| Over several rows, written
+    under the opening.
+
+        same x x == True
+
+    -}
+    same : a -> a -> Bool
+
+
+class Size a where
+  {-|   Indented two, its rows
+          further right
+        than its first.
+  -}
+  size : a -> Int
+  -- a comment between
+  {-| After a comment. -}
+  width : a -> Int
+
+
+x : Int
+x = 1

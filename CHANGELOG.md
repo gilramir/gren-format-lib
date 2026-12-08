@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A class method's doc comment** (geng-lang `geng-doc.md` Dnene128). A
+  method may have a `{-| -}` on the rows above it, which compiler-common
+  now parses. It is printed on the row above the method at the methods'
+  column, wherever it was written, with its later rows keeping their shape
+  and the least-indented one under the opening delimiter, as a top-level
+  doc's are. A comment before the doc stays above it.
+  `Classes/MethodDoc` pins it, and `gen-random.py` writes method docs from a
+  stream of their own.
+
 ### Changed
 
 - **A comment on a line of its own in a list gets a blank line above it**

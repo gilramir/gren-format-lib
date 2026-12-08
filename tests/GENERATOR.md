@@ -445,11 +445,18 @@ row, or two or three whose later rows are each at an indent of their own,
 after one to four spaces, on the separator's row or with the name on the row
 below. Those indents are what found `m1a-fmt.md` §F24's re-indent bug, so they
 are drawn deeper, shallower and level with the opener. Four declaration kinds
-are Geng's alone: a `class` with one to three methods, some constrained, or
+are Geng's alone: a `class` with one to three methods, some constrained and
+some under a doc comment of their own (geng-lang `geng-doc.md` Dnene128), or
 none; an `instance` with a context and a head that is a name or an
 application, and one or two methods; `@prim("…")` over an annotation; and one
 or two `@extern` / `@externPure` rows over an annotation, sometimes with a Geng
-body. The generator does not type-check, so any class name over any variable
+body. A method's doc opens at the method's column and is one row, or two or
+three whose later rows are at columns of their own, column 1 among them, with
+its `-}` at the end of the last or on a row of its own. It comes from a random
+stream of its own and is tagged `mdN` from a counter of its own, so a seed
+that writes none is the module it was: of seeds 300000-300999, 52 gained 61
+docs and the other 948 are unchanged, and the 52 differ by those rows alone.
+The generator does not type-check, so any class name over any variable
 is emitted. An instance's methods and an extern's body are drawn by `value()`
 but never hold a `"""` string, whose rows would move under the instance's +4
 re-indent. The shrinker walks none of these: like the type declarations, only

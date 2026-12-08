@@ -199,7 +199,8 @@ encClass class_ =
 encClassMethod : Src.ClassMethod -> Json.Value
 encClassMethod method =
     Json.object
-        [ { key = "name", value = encLocated Json.string method.name }
+        [ { key = "doc", value = encMaybe (encLocated Json.string) method.doc }
+        , { key = "name", value = encLocated Json.string method.name }
         , { key = "signature", value = encAnnotation method.signature }
         ]
 

@@ -711,6 +711,7 @@ processClassDecl modDecl root =
             processFunctionDoc modDecl.value.docs root
     in
     traverseResult processClassMethodNode class_.methods
+        |> Result.map Array.flatten
         |> Result.map
             (\methodNodes ->
                 let
@@ -731,7 +732,13 @@ processClassDecl modDecl root =
             )
 
 
-processClassMethodNode : Located Src.ClassMethod -> Result String LPNode
+{-| A method, and its doc comment on the row above it if it has one
+(geng-lang `geng-doc.md` Dnene128): the doc is a row of the methods' block of
+its own, so it sits at the methods' column whatever column it was written at,
+and its later rows keep their shape with the least-indented one under the
+opening delimiter, as a top-level doc's are.
+-}
+processClassMethodNode : Located Src.ClassMethod -> Result String (Array LPNode)
 processClassMethodNode locMethod =
     makeAnnotationBranch locMethod.value.signature
         |> Result.map
@@ -742,8 +749,20 @@ processClassMethodNode locMethod =
 
                     colonNode =
                         lpnLeaf (mkZeroWidthText locMethod.value.name.end ":")
+
+                    methodNode =
+                        plainAcross ([ nameNode, colonNode ] ++ typeNodes)
                 in
-                plainAcross ([ nameNode, colonNode ] ++ typeNodes)
+                when locMethod.value.doc is
+                    Nothing ->
+                        [ methodNode ]
+
+                    Just doc ->
+                        [ lpnNode (PrefixGlue { start = doc.start, end = doc.end, value = PrefixMethodDoc })
+                            [ lpnLeaf (DocComment { doc | value = docTextAt 0 doc })
+                            , methodNode
+                            ]
+                        ]
             )
 
 
@@ -885,6 +904,15 @@ rows, and the doc's body moved with it), where a block comment's does not.
 -}
 variantDocText : Located String -> String
 variantDocText doc =
+    docTextAt variantDocBodyOffset doc
+
+
+{-| A doc comment's text with its rows after the first re-indented so the
+least-indented one sits `offset` columns right of the opening delimiter, and
+the rest keep their indent relative to it (`variantDocText`).
+-}
+docTextAt : Int -> Located String -> String
+docTextAt offset doc =
     let
         indentOf row =
             String.count row - String.count (String.trimLeft row)
@@ -907,7 +935,7 @@ variantDocText doc =
 
                 reindent row =
                     if isContent row then
-                        String.repeat (variantDocBodyOffset + indentOf row - base) " "
+                        String.repeat (offset + indentOf row - base) " "
                             ++ String.trimLeft row
 
                     else

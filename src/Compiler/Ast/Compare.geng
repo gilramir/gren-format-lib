@@ -359,7 +359,8 @@ compareClassDecl la lb =
 compareClassMethod : Ctx -> SP.Located Src.ClassMethod -> SP.Located Src.ClassMethod -> Result String {}
 compareClassMethod ctx la lb =
     chainAll
-        [ compareStr (within ctx " method name") la.value.name.value lb.value.name.value
+        [ compareMaybeDocStr (within ctx " method doc") (Maybe.map variantDocRows la.value.doc) (Maybe.map variantDocRows lb.value.doc)
+        , compareStr (within ctx " method name") la.value.name.value lb.value.name.value
         , compareArray (within ctx " method constraints") compareConstraint la.value.signature.constraints lb.value.signature.constraints
         , compareType (within ctx " method type") la.value.signature.type_ lb.value.signature.type_
         ]
@@ -999,9 +1000,10 @@ boolText b =
 -- Like compareStr but normalizes trailing newlines first.
 -- Doc comment formatting may add a blank line before the closing -}, which
 -- changes the raw content but not the semantic meaning of the documentation.
-{-| A variant's doc comment with each row's leading spaces taken off. The
-printer moves the doc to wherever its separator puts it, and its later rows
-move with it, by the same amount (geng-lang `m4-refine-t1.md` TO24). -}
+{-| A variant's or a class method's doc comment with each row's leading
+spaces taken off. The printer moves the doc to wherever its separator or its
+block puts it, and its later rows move with it, by the same amount (geng-lang
+`m4-refine-t1.md` TO24, `geng-doc.md` Dnene128). -}
 variantDocRows : SP.Located String -> String
 variantDocRows doc =
     String.split "\n" (String.replace "\r\n" "\n" doc.value)
