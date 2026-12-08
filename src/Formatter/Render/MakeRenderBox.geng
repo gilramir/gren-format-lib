@@ -845,26 +845,26 @@ buildBlockBody spaced bodyNode =
                     (\acc ->
                         if nodeIsComment child then
                             if commentRole (rnShape child) |> Maybe.map roleGlues |> Maybe.withDefault False then
-                                    -- It glues onto whatever came just before it:
-                                    -- a comment still waiting to lead the next
-                                    -- member when there is one, and the member
-                                    -- before otherwise.
-                                    when { leading = Array.popLast acc.leading, groups = Array.popLast acc.groups } is
-                                        { leading = Just { last, initial } } ->
-                                            glueTrailingComments last [ child ]
-                                                |> Result.map (\glued -> { acc | leading = Array.pushLast glued initial })
+                                -- It glues onto whatever came just before it:
+                                -- a comment still waiting to lead the next
+                                -- member when there is one, and the member
+                                -- before otherwise.
+                                when { leading = Array.popLast acc.leading, groups = Array.popLast acc.groups } is
+                                    { leading = Just { last, initial } } ->
+                                        glueTrailingComments last [ child ]
+                                            |> Result.map (\glued -> { acc | leading = Array.pushLast glued initial })
 
-                                        { groups = Just { last, initial } } ->
-                                            glueTrailingComments last [ child ]
-                                                |> Result.map (\glued -> { acc | groups = Array.pushLast glued initial })
+                                    { groups = Just { last, initial } } ->
+                                        glueTrailingComments last [ child ]
+                                            |> Result.map (\glued -> { acc | groups = Array.pushLast glued initial })
 
-                                        _ ->
-                                            commentNodeBox child
-                                                |> Result.map (\box -> { acc | leading = Array.pushLast box acc.leading })
+                                    _ ->
+                                        commentNodeBox child
+                                            |> Result.map (\box -> { acc | leading = Array.pushLast box acc.leading })
 
                             else
-                                    commentNodeBox child
-                                        |> Result.map (\box -> { acc | leading = Array.pushLast box acc.leading })
+                                commentNodeBox child
+                                    |> Result.map (\box -> { acc | leading = Array.pushLast box acc.leading })
 
                         else
                             buildFlowBox grenIndent (rnChildren child)
@@ -2362,6 +2362,7 @@ makeRecordUpdateVerticalBox baseBox children =
             (\acc ->
                 B.stack1
                     [ B.prefix (B.row [ B.punc "{", B.space ]) baseBox
+
                     -- A `lead` run with no field left to lead cannot arise from
                     -- the classifier (it only assigns `LeadsNext` when an item
                     -- follows), but dropping it would silently delete a comment,

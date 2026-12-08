@@ -1,6 +1,5 @@
 module Formatter.Logical.LogicalPrintingTree exposing
     ( CommentFacts
-    , beyondEveryRow
     , CommentRole(..)
     , LPNode
     , LPShape(..)
@@ -9,6 +8,7 @@ module Formatter.Logical.LogicalPrintingTree exposing
     , PrefixKind(..)
     , RecordKind(..)
     , SyntaxType(..)
+    , beyondEveryRow
     , bracketsToString
     , commentFirstCol
     , commentGluesToPrevious
@@ -123,7 +123,6 @@ Each constructor's own comment below carries the detailed rationale (much of it
 about idempotency); this table is the map, those comments are the territory.
 -}
 
-
 import Compiler.SourcePosition exposing (Located, Position)
 
 
@@ -189,8 +188,8 @@ type SyntaxType
     | StClass
     | StInstance
     | StPrim
-      -- An extern declaration with a Geng body (D222): laid out as `StPrim`,
-      -- and followed by its definition as a signature is.
+    -- An extern declaration with a Geng body (D222): laid out as `StPrim`,
+    -- and followed by its definition as a signature is.
     | StExternSignature
     | StInfixDecl
 
@@ -624,9 +623,9 @@ type PrefixKind
     = PrefixMinus
     | PrefixLambdaHead
     | PrefixAnnotationColon
-      -- a union variant's `=` or `|` before its doc comment (geng-lang
-      -- `m4-refine-t1.md` TO24): its children are the doc, a `DocComment`,
-      -- and the variant, stacked in one column after the separator
+    -- a union variant's `=` or `|` before its doc comment (geng-lang
+    -- `m4-refine-t1.md` TO24): its children are the doc, a `DocComment`,
+    -- and the variant, stacked in one column after the separator
     | PrefixVariantDoc String
 
 

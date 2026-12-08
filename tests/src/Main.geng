@@ -3,8 +3,8 @@ module Main exposing (main)
 import FileSystem
 import Node
 import Task exposing (Task)
-import Test.Formatter.Format
 import Test
+import Test.Formatter.Format
 import Test.Runner.Node
 
 

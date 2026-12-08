@@ -440,6 +440,7 @@ processImport locImport root =
                     when Array.popFirst xlist is
                         Just _ ->
                             [ lpnLeaf (mkZeroWidthText exposingStart "exposing")
+
                             -- `locImport.end` is past the closing `)`, so the
                             -- import's row range covers it. Without this, a
                             -- comment that forces the exposing list multi-line

@@ -130,8 +130,8 @@ import Formatter.Logical.LogicalPrintingTree exposing
     , RecordKind(..)
     , SyntaxType(..)
     , commentLeadsNext
-    , commentRole
     , commentRendersOwnLine
+    , commentRole
     , firstRowInSubtree
     , gluesTrailingComment
     , hasValue
@@ -1589,13 +1589,15 @@ insertCommentIntoLevel continues commentNode row col (Open here) =
             Maybe.map openSummary here.child
 
         kidsLength =
-            lb + Array.length here.after + (when openChild is
-                                                Just _ ->
-                                                    1
+            lb
+                + Array.length here.after
+                + (when openChild is
+                    Just _ ->
+                        1
 
-                                                Nothing ->
-                                                    0
-                                           )
+                    Nothing ->
+                        0
+                  )
 
         kidsGet index =
             if index < lb then

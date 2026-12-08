@@ -135,9 +135,8 @@ multilineContentSuite =
 
 contentCase : String -> Int -> String -> Array String -> Test.Test {}
 contentCase name col text expected =
-    Test.test name <|
-        \_ ->
-            Task.succeed (Expect.equal (LiteralFormat.multilineContentLines col text) expected)
+    Test.test name <| \_ ->
+        Task.succeed (Expect.equal (LiteralFormat.multilineContentLines col text) expected)
 
 
 {-| Format a dirty fixture and return the result.
@@ -194,33 +193,32 @@ that varies, and every check below is identical.
 -}
 assertPrettyIn : FileSystem.Permission -> String -> String -> String -> Test.Test {}
 assertPrettyIn fsPerm dir testDescription filenameBase =
-    Test.test testDescription <|
-        \_ ->
-            runPrettyPrinter fsPerm dir (filenameBase ++ ".dirty.geng")
-                |> Task.andThen
-                    (\formatResult ->
-                        when formatResult is
-                            Err message ->
-                                Task.succeed (Expect.fail message)
+    Test.test testDescription <| \_ ->
+        runPrettyPrinter fsPerm dir (filenameBase ++ ".dirty.geng")
+            |> Task.andThen
+                (\formatResult ->
+                    when formatResult is
+                        Err message ->
+                            Task.succeed (Expect.fail message)
 
-                            Ok { ast = ast1, context = context1, rendered = rendered } ->
-                                readTestFile fsPerm dir (filenameBase ++ ".formatted.geng")
-                                    |> Task.map
-                                        (\expectedFormatting ->
-                                            Expect.all
-                                                [ \_ ->
-                                                    Expect.equal rendered expectedFormatting
-                                                        |> Expect.onFail (unifiedDiffStrings expectedFormatting rendered)
-                                                , \_ ->
-                                                    checkAstEquivalence ast1 rendered
-                                                , \_ ->
-                                                    checkIdempotent expectedFormatting
-                                                , \_ ->
-                                                    checkCommentCountPreserved context1 rendered
-                                                ]
-                                                {}
-                                        )
-                    )
+                        Ok { ast = ast1, context = context1, rendered = rendered } ->
+                            readTestFile fsPerm dir (filenameBase ++ ".formatted.geng")
+                                |> Task.map
+                                    (\expectedFormatting ->
+                                        Expect.all
+                                            [ \_ ->
+                                                Expect.equal rendered expectedFormatting
+                                                    |> Expect.onFail (unifiedDiffStrings expectedFormatting rendered)
+                                            , \_ ->
+                                                checkAstEquivalence ast1 rendered
+                                            , \_ ->
+                                                checkIdempotent expectedFormatting
+                                            , \_ ->
+                                                checkCommentCountPreserved context1 rendered
+                                            ]
+                                            {}
+                                    )
+                )
 
 
 checkAstEquivalence : Src.Module -> String -> Expectation
@@ -718,9 +716,7 @@ meantSuite fsPerm =
         , tearDownSuite = Test.noTearDown
         , setUp = Test.noFixture
         , tearDown = Test.noTearDown
-        , tests =
-            [ assertPrettyIn fsPerm "Meant" "`meant Reason` never breaks; the expression stays on its row when written there, and drops below it +4 when written below, when it is an `if`, `when` or `let`, or when it breaks open; a qualified reason and a comment above it are kept" "MeantLayout"
-            ]
+        , tests = [ assertPrettyIn fsPerm "Meant" "`meant Reason` never breaks; the expression stays on its row when written there, and drops below it +4 when written below, when it is an `if`, `when` or `let`, or when it breaks open; a qualified reason and a comment above it are kept" "MeantLayout" ]
         }
 
 
@@ -734,9 +730,7 @@ variantDocSuite fsPerm =
         , tearDownSuite = Test.noTearDown
         , setUp = Test.noFixture
         , tearDown = Test.noTearDown
-        , tests =
-            [ assertPrettyIn fsPerm "VariantDoc" "a variant's doc comment (geng-lang m4-refine-t1.md TO24) is kept before its name, the name on the row below it in the doc comment's column, whether it was written beside or below; a variant without one is as before" "VariantDocLayout"
-            ]
+        , tests = [ assertPrettyIn fsPerm "VariantDoc" "a variant's doc comment (geng-lang m4-refine-t1.md TO24) is kept before its name, the name on the row below it in the doc comment's column, whether it was written beside or below; a variant without one is as before" "VariantDocLayout" ]
         }
 
 
@@ -816,6 +810,7 @@ pipelineCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "PipelineComments" "a paren operand that renders multi-line (a record update with an `if` inside) breaks its binop chain consistently on both formats, not gluing then breaking on reparse" "BinopParenBlockMultilineOperand"
             , assertPrettyIn fsPerm "PipelineComments" "a multi-line `{- … -}` past the LAST thing a paren wraps belongs to the paren, not to that content: it renders at `(`+1 where the reparse reads it, instead of at the lambda body's or branch's own indent. A `when` in a paren keeps it too -- that arm rendered only its first child and dropped the comment outright. Comments that RIDE the content's last row (a single-line `{- -}`, a `--`) still stay inside" "ParenTailMultilineComment"
             , assertPrettyIn fsPerm "PipelineComments" "a paren binop operand breaks the chain only when it renders multi-line: an inline `{- k -}` rides and the chain stays flat (elm-format match), while a `--` forces the `)` down and breaks it" "BinopParenOperandCommentKind"
+
             -- Regression guards for the 2026-06-06 column-attachment fixes.
             , assertPrettyIn fsPerm "PipelineComments" "a long author-broken binop chain breaks every operator onto its own line; a trailing comment stays inline on the last operand" "BinopChainTrailingComment"
             , assertPrettyIn fsPerm "PipelineComments" "trailing comments below a pipeline's last step stay at the step indent" "PipelineTrailingComment"
@@ -823,12 +818,14 @@ pipelineCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "PipelineComments" "a SINGLE-LINE `{- -}` written after a single-line paren rides that paren's row wherever the comment attaches: in a plain call its predecessor is the whole call flow, in a pipeline step it is the paren itself, and that arm used to answer \"no glue row\" -- so the same authoring classified `LeadsLine`, rendered on its own row at the argument indent, and the reparse re-homed it to column 1. A multi-line `{- … -}` keeps its own answer and still moves to the step column" "StepParenTrailingComment"
             , assertPrettyIn fsPerm "PipelineComments" "a RUN of multi-line comments trailing a `|>` step moves to the step column together (rule C1) -- the peel took the maximal suffix of `LeadsLine` comments, so a run whose last member glues onto the one before it peeled NOTHING and the whole run stayed in the operand flow at +4; the run starts at a comment that RENDERS own-line, which a single-line `{- c -}` does not" "PipelineStepTrailingCommentRun"
             , assertPrettyIn fsPerm "PipelineComments" "a `|>` step's trailing own-line comment run is OWNED by the next step, not just rendered there -- the owner decides `glueLeading`, so a split run made the two formats disagree about whether a ridable comment rides its operator's row" "PipelineStepTrailerRehomed"
+
             -- Regression guard for the Cluster B fix: a *multi-line* block comment
             -- glued same-row onto a preceding construct's last line (previously
             -- crashed; now padded under its start via B.addSuffixBox).
             , assertPrettyIn fsPerm "PipelineComments" "multi-line block comment trailing a backward-pipeline step glues onto its last line, and the body keeps the `<|`'s row -- the comment's own rows are not a reason to move the code" "BackwardPipeMultilineTrailingComment"
             , assertPrettyIn fsPerm "PipelineComments" "a `<|` body written on the operator's row stays there for all three comment kinds and for none, while a body that is multi-line in its own right still drops below the operator" "BackwardPipeBodyKeepsOperatorRow"
             , assertPrettyIn fsPerm "PipelineComments" "a `--` ending the LAST body of a multi-step `<|` chain leaves the chain on its row -- the `endsOpen` clause is about the step AFTER a body, and there is none after the last, so asking it of every body broke `a <| b <| c -- k` while one step, `|>`, `+` and `++` all stayed flat" "BackwardPipeTrailingLineComment"
+
             -- Regression guards for the multiline-string `--`-swallow fix
             -- (now `B.endsOpen`). A `--` comment buried at the end of a
             -- multi-line-string operand's subtree must NOT let the following
@@ -839,10 +836,12 @@ pipelineCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "PipelineComments" "backward `<|` whose seed ends in a `\"\"\"…\"\"\" -- c` operand stacks `<|` below the comment, not glued onto it" "MultilineStringCommentBackwardPipeSeed"
             , assertPrettyIn fsPerm "PipelineComments" "backward `<|` seed `0 + \"\"\"…\"\"\" -- c` stacks `<| rhs` below the comment line" "MultilineStringCommentBackwardPipeBinop"
             , assertPrettyIn fsPerm "PipelineComments" "binop precedence chain around a `<|`-pipeline operand ending `\"\"\"…\"\"\" -- c` breaks the next operator below, not onto the comment" "MultilineStringCommentBinopPrecedence"
+
             -- Regression guards for the C/D/E stale-assumption fixes (previously
             -- crashed with a `box: … not ported` Err).
             , assertPrettyIn fsPerm "PipelineComments" "an inline lambda body in a backward `<|` pipeline stays inline" "BackwardPipeInlineLambda"
             , assertPrettyIn fsPerm "PipelineComments" "a multi-line seed in a backward `<|` pipeline glues `<|` onto its last line; a multi-step chain that goes vertical nests each step one tab stop deeper than the last (elm-format's nested-application shape, not a flat list of same-depth steps); a step body that's a call with a broken argument relocates (call/args one per line at +4) the same way a single-step `<|` body already did, with the trailing `<|` on its own line rather than glued to the last argument" "BackwardPipeMultilineSeed"
+
             -- gen-random.py seed 21546 (comment-rate 0.6): a comment right after
             -- a lambda `->`, same row as everything, whose body is a mixed
             -- `|>`/`<|` pipeline (unconditionally multi-line regardless of the
@@ -853,6 +852,7 @@ pipelineCommentsSuite fsPerm =
             -- picking IndentedBlock up front for a body that structurally always
             -- breaks, in InsertExpressions.gren.
             , assertPrettyIn fsPerm "PipelineComments" "a leading comment before a lambda body leads its own line even when written on the arrow's row, once the body breaks whatever the author wrote; a mixed `|>`/`<|` pipeline the author kept on one row is not that, so its comment rides the row instead" "LambdaMixedPipelineCommentBody"
+
             -- The same "structurally always breaks" question, asked of a PAREN
             -- rather than a lambda body: a trailing `{- -}` after a paren the
             -- author wrote on one row glues onto the `)` only if that `)` gets a
@@ -862,6 +862,7 @@ pipelineCommentsSuite fsPerm =
             -- there the comment took its own row BELOW the declaration's last
             -- token, which reparses as a top-level comment at column 1.
             , assertPrettyIn fsPerm "PipelineComments" "a trailing `{- -}` glues onto the `)` of a one-row paren whose content breaks anyway — a pipeline with an `if` buried in a step, or an `if` under a call or a lambda — not only when the paren's first child is the block construct" "ParenAlwaysBreaksTrailingComment"
+
             -- The same class as the three fixtures above, but the body wraps
             -- for a reason NO AST-level predicate can see: a comment inside it
             -- (a trailing `--` on the last operand / array item), or plain
@@ -903,9 +904,11 @@ patternCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "PatternComments" "comment trailing the last let binding routes after `in` (which is where it stays -- keeping it with the bindings oscillates)" "LetInTrailingComment"
             , assertPrettyIn fsPerm "PatternComments" "comment trailing a non-last let binding's value sits at the bindings-block indent" "BetweenLetBindingsComment"
             , assertPrettyIn fsPerm "PatternComments" "comment trailing a non-last when-branch body (nested in if/let) sits between branches, no blank" "BetweenWhenBranchesComment"
+
             -- Regression guards for the 2026-05-24 fuzzer-found idempotency fixes.
             , assertPrettyIn fsPerm "PatternComments" "trailing comment after a multi-line union variant stays on the variant's last row" "UnionVariantTrailingComment"
             , assertPrettyIn fsPerm "PatternComments" "own-line comment below the last union variant detaches to column 1 (matches elm-format)" "UnionTrailingOwnLineComment"
+
             -- Option C: every own-line comment below a top-level declaration
             -- detaches to column 1 (matches elm-format). A following declaration
             -- is separated from it by a blank line so it does not re-read as that
@@ -915,20 +918,24 @@ patternCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "PatternComments" "comments inside a record update and before its closing brace" "RecordUpdateFieldComment"
             , assertPrettyIn fsPerm "PatternComments" "trailing comment on a long when-branch body glues inline regardless of length" "WhenBranchTrailingComment"
             , assertPrettyIn fsPerm "PatternComments" "single-line comment around the arrow of a wrapping signature soft-breaks" "SignatureArrowLineComment"
+
             -- Regression guards for the 2026-06-06 column-attachment fixes.
             , assertPrettyIn fsPerm "PatternComments" "comment trailing the then-body routes to leading the else-body" "ThenElseBoundaryComment"
             , assertPrettyIn fsPerm "PatternComments" "own-line comment before a record pattern's closing brace stays inside" "RecordPatternTrailingComment"
+
             -- Regression guards for the Cluster B fix: a *multi-line* block comment
             -- glued same-row onto a preceding construct's last line (previously
             -- crashed; now padded under its start via B.addSuffixBox).
             , assertPrettyIn fsPerm "PatternComments" "multi-line block comment trailing a union variant glues onto its last line" "UnionVariantMultilineTrailingComment"
             , assertPrettyIn fsPerm "PatternComments" "multi-line block comment trailing a when-branch body glues onto its last line" "WhenBranchMultilineTrailingComment"
+
             -- Regression guard for the broken/blockrec oscillation fix: a multi-line
             -- comment trailing a dropped EXPRESSION block (list / record, incl. under
             -- a call) glues onto its closing bracket instead of dropping own-line and
             -- detaching (+4 ↔ col-0). Fixed via the closing-row carry in FlowPolicy
             -- (bracket literals) + factsFor (bracket-ending calls).
             , assertPrettyIn fsPerm "PatternComments" "multi-line comment trailing a dropped type-record block glues onto its `}`" "TypeRecordMultilineTrailingComment"
+
             -- Regression guard for the C/D/E stale-assumption fixes (previously
             -- crashed with a `box: … not ported` Err).
             , assertPrettyIn fsPerm "PatternComments" "an `if`/lambda-valued field in a comment-bearing record update renders (drops the block)" "RecordUpdateCommentBlockValue"
@@ -968,6 +975,7 @@ bracketCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "BracketComments" "a `--` line comment trailing a declaration body (call / single-line record / array / `{}` / `[]`) rides the body's last line instead of oscillating +4 ↔ col-0" "TrailingLineCommentBodyEnd"
             , assertPrettyIn fsPerm "BracketComments" "a trailing comment (line or block) on a paren-based postfix access `(x).name` rides the glued line (was a `comment never reaches makePBox` crash)" "PostfixAccessTrailingComment"
             , assertPrettyIn fsPerm "BracketComments" "a `--` line comment trailing a plain token that follows a bracket in a broken call (`y (0)`⏎`0 -- c`) rides that token's line instead of oscillating +N ↔ col-0" "TrailingLineCommentAfterBracketArg"
+
             -- Option C: every own-line comment below a top-level declaration
             -- detaches to column 1 (matches elm-format). A following declaration
             -- is separated from it by a blank line so it does not re-read as that
@@ -980,11 +988,13 @@ bracketCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "BracketComments" "an empty bracket holding a multi-line block comment or a line comment can't render inline, so it drops to a vertical layout" "EmptyBracketNonInlineComment"
             , assertPrettyIn fsPerm "BracketComments" "a leading binding comment above an empty bracket that itself holds a comment: the leading comment leads the value (own line under `=`), the inside comment stays inside" "EmptyBracketLeadingAndInsideComment"
             , assertPrettyIn fsPerm "BracketComments" "a comment between a declaration's `=` and its body leads the body on its own line -- a `{- -}` exactly like a `--`, a top-level `BodyBlock` exactly like a `let` binding's `IndentedBlock`, and whichever row the author wrote it on (a `BodyBlock` always starts its own line, so there is no flat line to ride)" "DeclBodyLeadingBlockComment"
+
             -- Regression guard for the Cluster B fix: a *multi-line* block comment
             -- glued same-row onto a preceding construct's last line (previously
             -- crashed; now padded under its start via B.addSuffixBox).
             , assertPrettyIn fsPerm "BracketComments" "multi-line block comment trailing a bracket-list item glues onto its last line" "ListItemMultilineTrailingComment"
             , assertPrettyIn fsPerm "BracketComments" "multi-line block comment trailing a multi-line item in a broken call glues onto its last line" "BrokenCallMultilineTrailingComment"
+
             -- Regression guards for the broken/blockrec oscillation fix: a multi-line
             -- comment trailing a dropped EXPRESSION block (list / record, incl. under
             -- a call) glues onto its closing bracket instead of dropping own-line and
@@ -993,6 +1003,7 @@ bracketCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "BracketComments" "multi-line comment trailing a dropped list under a call glues onto its `]`" "CallListMultilineTrailingComment"
             , assertPrettyIn fsPerm "BracketComments" "multi-line comment trailing a dropped record under a call glues onto its `}`" "CallRecordMultilineTrailingComment"
             , assertPrettyIn fsPerm "BracketComments" "multi-line comment trailing a list-body glues onto its `]`" "ListBodyMultilineTrailingComment"
+
             -- matrix-syntax.py --comments, first run that swept the multi-line
             -- kind (2026-08-05): a multi-line `{- .. -}` past a bracketed
             -- container's ITEM belongs to the container, not to the item's last
@@ -1005,6 +1016,7 @@ bracketCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "BracketComments" "a lambda field of a comment-opened record update takes renderRecordFieldBox's glued-lambda arm too: a multi-line body drops the whole lambda, a single-line one keeps its head on the `= ` line" "RecordUpdateVerticalLambdaField"
             , assertPrettyIn fsPerm "BracketComments" "a run of two comments trailing a vertical record update's field stays on the field's row: the one that glued re-arms `canGlue` for the one after it" "RecordUpdateTrailingCommentRun"
             , assertPrettyIn fsPerm "BracketComments" "a comment before a record field holding a LAMBDA stays a child of the record: the field is an `IndentedBlock`, but inside a bracket that box is an ITEM and renders after the `, ` -- redirected inside it, the comment stacked above `fld =` and the reparse moved it in front of the separator. Both the `,`-gap and the own-line authorings now match their non-lambda twins" "RecordLambdaFieldSeparatorComment"
+
             -- The other half of the same sweep: "does this container render
             -- multi-line" is its stored box type, not its source row span. The
             -- two disagree exactly where the container COLLAPSES (a single item
@@ -1013,6 +1025,7 @@ bracketCommentsSuite fsPerm =
             -- trailing comment takes its own row, a genuinely broken one still
             -- glues onto the closing bracket.
             , assertPrettyIn fsPerm "BracketComments" "a trailing block comment glues onto a container's close only when the container really renders across rows" "CollapsedContainerTrailingComment"
+
             -- gen-random.py seed 108 (comment-rate 0.6, v1.6's new Neg/unary-minus
             -- grammar): a `--` trailing a unary-minus (`-expr`) body glues onto
             -- that row and stays put (was non-idempotent: prevLineGlueRow/
@@ -1030,6 +1043,7 @@ bracketCommentsSuite fsPerm =
             , assertPrettyIn fsPerm "BracketComments" "a ridable comment run after a bracket opener stays on one row when the item cannot join it -- the flat and comment-bearing container paths stacked it differently, so the two spellings of the same list rendered each other's output for ever" "OpenerRunStaysOneRow"
             , assertPrettyIn fsPerm "BracketComments" "a `{- -}` written across a bracket's `,` rides that row before a LAMBDA item too -- a lambda is the one item shape that arrives wrapped in a `BodyBlock`, and the comment was redirected inside it, which stacked it above its own item and broke the whole list open, so the author's flat and broken spellings rendered the same bytes" "SeparatorCommentBeforeLambdaItem"
             , assertPrettyIn fsPerm "BracketComments" "a `{- -}` written across a bracket's `,` before an author-broken `if` item glues onto its `if` row -- an `if` is a flat run of flow siblings, so the comment leads the HEADER, putting a multi-line `IfCondition` in a soft-glue slot the alignment table had called unreachable, and the file was refused. `WhenFlow` reaches the same slot past the `OpAndRhs` wrapper the argument rested on" "SeparatorCommentBeforeIfItem"
+
             -- The bracket half of the same question. `bracketRendersMultiline`
             -- reads the stored box (`AlwaysVertical` vs `AllAcrossOrAllVertical`)
             -- and `prevBlockGlueRow` had no `RecordUpdate` arm at all, so a

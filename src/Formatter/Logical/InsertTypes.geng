@@ -1,4 +1,4 @@
-module Formatter.Logical.InsertTypes exposing (makeSignatureBranch, makeAnnotationBranch)
+module Formatter.Logical.InsertTypes exposing (makeAnnotationBranch, makeSignatureBranch)
 
 {-|
 Type → LPT conversion. Used by function signatures, type aliases, type
@@ -25,8 +25,8 @@ import Formatter.Logical.LogicalPrintingTree exposing
     , PrefixKind(..)
     , RecordKind(..)
     , lpnBracketNode
-    , lpnNode
     , lpnLeaf
+    , lpnNode
     , lpnWithBracketStart
     )
 import Formatter.Results exposing (resultConcatMap, traverseResult)

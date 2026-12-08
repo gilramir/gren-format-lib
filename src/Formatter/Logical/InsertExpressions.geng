@@ -16,7 +16,7 @@ import Compiler.SourcePosition exposing (Located)
 
 import Formatter.Logical.BinopPrecedence exposing (binopMinPrecedence, binopPrecedence)
 import Formatter.Logical.InsertPatterns exposing (argNeedsParens, insertArgPattern, insertPattern)
-import Formatter.Logical.InsertTypes exposing (makeSignatureBranch, makeAnnotationBranch)
+import Formatter.Logical.InsertTypes exposing (makeAnnotationBranch, makeSignatureBranch)
 import Formatter.Logical.LPTHelpers exposing
     ( authoredBracketList
     , itemsSpanRows
@@ -546,20 +546,20 @@ insertParens locExpr expression =
                         Ok
                             { breaks = contentBreaks
                             , nodes =
-                            [ lpnBracketNode
-                                (ParenBlock
-                                    { forceVertical = forceVertical
-                                    , checkContentVertical = True
-                                    -- Recorded here because only the AST can
-                                    -- answer it: the logical stage has no
-                                    -- rendered box, and the author's rows are
-                                    -- exactly the fact this must not depend on.
-                                    , contentAlwaysBreaks = contentBreaks
-                                    }
-                                )
-                                locExpr.end
-                                nodes
-                            ]
+                                [ lpnBracketNode
+                                    (ParenBlock
+                                        { forceVertical = forceVertical
+                                        , checkContentVertical = True
+                                        -- Recorded here because only the AST can
+                                        -- answer it: the logical stage has no
+                                        -- rendered box, and the author's rows are
+                                        -- exactly the fact this must not depend on.
+                                        , contentAlwaysBreaks = contentBreaks
+                                        }
+                                    )
+                                    locExpr.end
+                                    nodes
+                                ]
                             }
             )
 
@@ -743,47 +743,47 @@ insertUpdate locExpr { record = record, newValues = newValues } =
                     in
                     { breaks = breaks
                     , nodes =
-                    if Array.isEmpty fieldNodes then
-                        -- Unreachable defensive guard: a record update with zero
-                        -- fields (`{ r | }`) is not valid Gren — the parser
-                        -- requires at least one field — so `newValues` is never
-                        -- empty here.
-                        [ lpnLeaf (mkText locExpr.start "{}") ]
+                        if Array.isEmpty fieldNodes then
+                            -- Unreachable defensive guard: a record update with zero
+                            -- fields (`{ r | }`) is not valid Gren — the parser
+                            -- requires at least one field — so `newValues` is never
+                            -- empty here.
+                            [ lpnLeaf (mkText locExpr.start "{}") ]
 
-                    else
-                        -- One uniform combinator for every record update, single-
-                        -- or multi-field (mirrors elm-format's `extensionGroup`):
-                        -- the author's layout chooses inline `{ b | a = 1, c = 2 }`
-                        -- vs the expanded `{ b` / `| a = 1` / `, c = 2` / `}` form.
-                        -- Single-field updates are no longer special-cased into a
-                        -- compact shape — a single field whose value spans rows now
-                        -- expands the same way a multi-field update does, matching
-                        -- elm-format (previously it stayed `{ b | f = <block> }`).
-                        -- Close position (`locExpr.end`) so the descent guards
-                        -- classify a comment before/after the `}` correctly (inside
-                        -- stays; past it escapes); OPEN position (`locExpr.start`)
-                        -- so one written just past the `{` is known to be inside
-                        -- and stays there (`{ {- c -} rec | a = 1 }`) instead of
-                        -- being hoisted above the whole update. Which side of the
-                        -- base name it landed on is decided in `Comments.gren`
-                        -- against `recLoc.start` -- before the base is the opener
-                        -- slot, after it is the ambiguous `|` slot.
-                        [ lpnBracketNode
-                            (RecordUpdate
-                                { name = recLoc
-                                -- Author rows, OR a field value that breaks on
-                                -- its own — see the array literal's, the same
-                                -- commit-up-front reason and the same
-                                -- trailing-comment consequence.
-                                , forceVertical =
-                                    recordFieldsSpanRows newValues
-                                        || Array.any .breaks fields
-                                }
-                            )
-                            locExpr.end
-                            fieldNodes
-                            |> lpnWithBracketStart locExpr.start
-                        ]
+                        else
+                            -- One uniform combinator for every record update, single-
+                            -- or multi-field (mirrors elm-format's `extensionGroup`):
+                            -- the author's layout chooses inline `{ b | a = 1, c = 2 }`
+                            -- vs the expanded `{ b` / `| a = 1` / `, c = 2` / `}` form.
+                            -- Single-field updates are no longer special-cased into a
+                            -- compact shape — a single field whose value spans rows now
+                            -- expands the same way a multi-field update does, matching
+                            -- elm-format (previously it stayed `{ b | f = <block> }`).
+                            -- Close position (`locExpr.end`) so the descent guards
+                            -- classify a comment before/after the `}` correctly (inside
+                            -- stays; past it escapes); OPEN position (`locExpr.start`)
+                            -- so one written just past the `{` is known to be inside
+                            -- and stays there (`{ {- c -} rec | a = 1 }`) instead of
+                            -- being hoisted above the whole update. Which side of the
+                            -- base name it landed on is decided in `Comments.gren`
+                            -- against `recLoc.start` -- before the base is the opener
+                            -- slot, after it is the ambiguous `|` slot.
+                            [ lpnBracketNode
+                                (RecordUpdate
+                                    { name = recLoc
+                                    -- Author rows, OR a field value that breaks on
+                                    -- its own — see the array literal's, the same
+                                    -- commit-up-front reason and the same
+                                    -- trailing-comment consequence.
+                                    , forceVertical =
+                                        recordFieldsSpanRows newValues
+                                            || Array.any .breaks fields
+                                    }
+                                )
+                                locExpr.end
+                                fieldNodes
+                                |> lpnWithBracketStart locExpr.start
+                            ]
                     }
                 )
 
