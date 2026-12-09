@@ -1,0 +1,48 @@
+module NegativePatterns exposing (classify, inArray, inMaybe, lambda)
+
+
+classify : Int -> String
+classify n =
+    when n is
+        -1 ->
+            "minus one"
+
+        -2 ->
+            "minus two"
+
+        -0x10 ->
+            "minus sixteen"
+
+        0 ->
+            "zero"
+
+        _ ->
+            "other"
+
+
+inMaybe : Maybe Int -> Int
+inMaybe m =
+    when m is
+        Just -1 ->
+            0
+
+        Just n ->
+            n - 1
+
+        Nothing ->
+            -1
+
+
+inArray : Array Int -> Int
+inArray a =
+    when a is
+        [ -1, x ] ->
+            x
+
+        _ ->
+            0
+
+
+lambda : Int -> Int
+lambda =
+    \x -> x - 1

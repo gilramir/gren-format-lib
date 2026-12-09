@@ -2070,7 +2070,7 @@ entry with no fixture, or a fixture with no entry.
     it reads `cleanup env` as *more arguments* to the row above and stops on the
     type error that gives. So the two disagree about which error you get, and
     agree that the row is not a statement — contrast
-    [#34](#divergence-34)'s swallowed `|>` step, which compiles.
+    [#34](#divergence-34)'s stray `|>` step, which both now refuse.
 
     One arrangement is not so obvious, and it is #14's, not R2's: at the **top level**
     a module can take the stray row for a new declaration, so the file formats
@@ -2130,9 +2130,9 @@ entry with no fixture, or a fixture with no entry.
     `else` above sits under the `if` and its branches one column past it.
 
     **What the parens the author left out are actually doing.** A bare block has
-    no closing token, so it extends as far as the indentation allows — and a
-    `|>` step written *after* one is swallowed into it, becoming part of the
-    block's last branch or body rather than the next step of the pipeline:
+    no closing token, so it extends as far as the indentation allows, and it is
+    the last operand of its operator. A `|>` step written *after* one, back at
+    the pipeline's column, is no part of it:
 
     ```gren
     -- you write, meaning two steps:
@@ -2147,27 +2147,13 @@ entry with no fixture, or a fixture with no entry.
             |> always 1
     ```
 
-    ```gren
-    -- gren-format shows you what that parsed as:
-    attempt rows =
-        rows
-            |> when rows is
-                [] ->
-                    none
-
-                _ ->
-                    some
-                        |> always 1
-    ```
-
-    That is the parser's reading, not a relocation — the formatter's AST check
-    passes, and writing the parens (`|> (when … )`) gives the two steps back.
-    The layout discloses it: a swallowed operator renders inside the block's own
-    body, which starts at a tab stop past the keyword's column and so always
-    lands strictly right of the column a genuine step sits at. But note this is
-    *quieter* than [#33](#divergence-33)'s neighbouring hazard, where a second
-    statement at the chain's column is a parse error and fails loudly. This one
-    compiles, and can typecheck; the four-column indent is the only signal.
+    The compiler refuses that, stock Gren 0.6.6 and Geng alike ("I was not
+    expecting to see a |> here"), and so does gren-format since geng-lang's
+    Dnene139. Until then the library's parser read the step as part of the last
+    branch, `some |> always 1`, and formatted a file no compiler would build.
+    That was measured wrong here: this section said the text compiles. Writing
+    the parens (`|> (when … )`) gives the two steps. Like
+    [#33](#divergence-33)'s neighboring hazard, it now fails loudly.
 
 
 35. **Retired: a full-width space written as itself where elm-format escapes

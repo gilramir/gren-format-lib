@@ -719,6 +719,8 @@ def _int_text(v, is_hex):
     """Source text for an int literal. Hex is emitted with LOWERCASE digits,
     which the formatter keeps as written (geng-lang D602; it used to upper-case
     them), so a changed digit shows up as an AST difference."""
+    if v < 0:
+        return "-" + _int_text(-v, is_hex)
     return ("0x" + format(v, "x")) if is_hex else str(v)
 
 
@@ -2113,10 +2115,17 @@ class Gen:
         return Int(self.rng.randint(0, 99))
 
     def gen_pint(self):
-        """A pattern int literal — same hex spread as `gen_int`."""
+        """A pattern int literal — same hex spread as `gen_int`, and a quarter
+        of them negative, `-3 ->` and `-0x1f ->` (geng-lang Dnene139): a
+        branch that begins with a minus sign is where the previous branch's
+        body could be read on as a subtraction."""
         if self.chance(0.25):
-            return PInt(self.rng.randint(0, (1 << self.rng.randint(1, 44)) - 1), hex=True)
-        return PInt(self.rng.randint(0, 9))
+            p = PInt(self.rng.randint(0, (1 << self.rng.randint(1, 44)) - 1), hex=True)
+        else:
+            p = PInt(self.rng.randint(0, 9))
+        if self.chance(0.25):
+            p.v = -p.v if p.v != 0 else -1
+        return p
 
     def leaf(self):
         r = self.rng.random()

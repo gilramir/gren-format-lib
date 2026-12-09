@@ -62,22 +62,13 @@ parenIf rows =
            )
 
 
--- A bare block has no closing token, so a `|>` step written after one is
--- SWALLOWED into its last branch rather than becoming the next step. The
--- formatter shows what was parsed: the swallowed operator renders inside the
--- block's body, always right of the column a real step sits at. `swallowed`
--- and `notSwallowed` are the same tokens apart from the parens.
-
-
-swallowed rows =
-    rows
-        |> when rows is
-            [] ->
-                none
-
-            _ ->
-                some
-                    |> always 1
+-- A bare block has no closing token. A `|>` step written after one, back at
+-- the pipeline's column, is refused: it is not to the right of the block's
+-- last branch, and a bare block is the last operand of its operator. Gren's
+-- compiler refused that text all along ("I was not expecting to see a |>
+-- here"), and the formatter now does too (geng-lang Dnene139, D86); until
+-- then it read the step as part of the last branch. Parentheses make it the
+-- next step.
 
 
 notSwallowed rows =

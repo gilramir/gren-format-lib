@@ -33,6 +33,7 @@ suites fsPerm =
     , refinementSuite fsPerm
     , meantSuite fsPerm
     , variantDocSuite fsPerm
+    , negativePatternsSuite fsPerm
     , headerCommentsSuite fsPerm
     , pipelineCommentsSuite fsPerm
     , patternCommentsSuite fsPerm
@@ -732,6 +733,21 @@ variantDocSuite fsPerm =
         , setUp = Test.noFixture
         , tearDown = Test.noTearDown
         , tests = [ assertPrettyIn fsPerm "VariantDoc" "a variant's doc comment (geng-lang m4-refine-t1.md TO24) is kept before its name, the name on the row below it in the doc comment's column, whether it was written beside or below; a variant without one is as before" "VariantDocLayout" ]
+        }
+
+
+{-| A pattern's negative number (geng-lang syntax.md Dnene139): `-1 ->`,
+`(-2)` printed `-2`, `-0x10`, `Just -1`, `[ -1, x ]`, and a branch that
+begins with a minus sign after one whose body is a number. -}
+negativePatternsSuite : FileSystem.Permission -> Test.Suite
+negativePatternsSuite fsPerm =
+    Test.suite
+        { name = "NegativePatterns"
+        , setUpSuite = Test.noSuiteFixture
+        , tearDownSuite = Test.noTearDown
+        , setUp = Test.noFixture
+        , tearDown = Test.noTearDown
+        , tests = [ assertPrettyIn fsPerm "NegativePatterns" "a pattern's negative number keeps its minus sign against its digits, and its parentheses go as a simple pattern's do; a branch that begins with one is not read as the previous body going on" "NegativePatterns" ]
         }
 
 
