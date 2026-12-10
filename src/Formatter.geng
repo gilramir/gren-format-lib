@@ -1,7 +1,7 @@
 module Formatter exposing (prettyPrint)
 
 {-|
-The Formatter package takes a parsed Gren source file and produces a
+The Formatter package takes a parsed Geng source file and produces a
 canonically formatted string. The parsing is done by the
 `gren-lang/compiler-common` package.
 
@@ -27,7 +27,7 @@ disk:
     import String.Parser.Advanced as Parser
 
 
-    -- Format the contents of one Gren source file.
+    -- Format the contents of one Geng source file.
     format : String -> Result String String
     format source =
         let
@@ -38,7 +38,7 @@ disk:
         in
         when Parser.run parser Context.empty source is
             Err errs ->
-                -- the source isn't valid Gren
+                -- the source isn't valid Geng
                 Err (PM.errorsToString source errs)
 
             Ok { ast, context } ->
@@ -64,7 +64,7 @@ import Formatter.Render exposing (renderRoot)
 
 {-|
 **Input**: a syntax tree (`Compiler.Ast.Source.Module`) and a comment table
-(`Compiler.Parse.Context.Context`) produced by the Gren parser.
+(`Compiler.Parse.Context.Context`) produced by the Geng parser.
 
 **Output**: a formatted source string.
 
@@ -80,7 +80,7 @@ The work happens in three stages:
 2. **Render to boxes** (Formatter.Render.MakeRenderBox). Each layout shape is
    translated into a `Formatter.Render.Box` — the geometry IR ported from
    elm-format, which knows about tab stops and prefix padding rather than about
-   Gren syntax. Layout is author-driven, not fit-driven: there is no page-width
+   Geng syntax. Layout is author-driven, not fit-driven: there is no page-width
    search. Each shape already knows whether it renders inline or vertical
    (decided from the author's original source rows), so this stage just builds
    the box that says so.

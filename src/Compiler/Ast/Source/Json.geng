@@ -1,6 +1,6 @@
 module Compiler.Ast.Source.Json exposing (encodeModule)
 
-{-| JSON encoding for the Gren source AST.
+{-| JSON encoding for the Geng source AST.
 
 @docs encodeModule
 

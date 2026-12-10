@@ -1,6 +1,6 @@
 module Compiler.Ast.Compare exposing (compareModules)
 
-{-| Position-independent AST comparison for two parsed Gren modules.
+{-| Position-independent AST comparison for two parsed Geng modules.
 
 @docs compareModules
 -}
@@ -21,7 +21,7 @@ canonicalized by sorting before the pairwise comparison): the formatter
 (`Formatter.Logical.SortSymbols`) deliberately reorders the contents of an
 `exposing ( ... )` list, and reorders `import` statements within a
 contiguous, blank-line/comment-free run of them -- neither order is part
-of Gren's program semantics. Every other array compared here stays
+of Geng's program semantics. Every other array compared here stays
 positional, since those genuinely are order-sensitive (function arguments,
 union constructors, declaration bodies, ...).
 -}

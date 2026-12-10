@@ -1,7 +1,7 @@
 [package]
 name = "format"
 version = "1.1.1"
-summary = "The Gren Formatter Library"
+summary = "The Geng formatter library"
 license = "BSD-3-Clause"
 geng = "0.6.0 <= v < 0.7.0"
 
