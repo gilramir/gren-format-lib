@@ -376,6 +376,7 @@ encType_ typ =
                 , { key = "takenAt", value = encMaybe encPos takenAt }
                 , { key = "name", value = encLocated Json.string name }
                 , { key = "inner", value = encType type_ }
+                , { key = "whereAt", value = encMaybe encPos (Maybe.map .whereAt refinement) }
                 , { key = "predicate", value = encMaybe encExpression (Maybe.map .predicate refinement) }
                 ]
 
@@ -385,6 +386,7 @@ encTRecordField fld =
     Json.object
         [ { key = "field", value = encLocated Json.string fld.field }
         , { key = "signature", value = encType fld.signature }
+        , { key = "whereAt", value = encMaybe encPos (Maybe.map .whereAt fld.refinement) }
         , { key = "predicate", value = encMaybe encExpression (Maybe.map .predicate fld.refinement) }
         ]
 

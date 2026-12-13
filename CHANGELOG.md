@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A refinement's `where` position in the JSON** (geng-lang
+  `generate-ast.md` §GA5, Dnene164). `Compiler.Ast.Source.Json` writes
+  `"whereAt"` beside `"predicate"` on a named type and a record field, so
+  the JSON holds every field of the tree; it was the one it dropped, and
+  `geng generate ast` writes this JSON. `Compiler.Parse.Context.Json`
+  exposes `encodeComments`, the comments alone, as `geng generate ast`
+  writes them.
 - **A class method's doc comment** (geng-lang `geng-doc.md` Dnene128). A
   method may have a `{-| -}` on the rows above it, which compiler-common
   now parses. It is printed on the row above the method at the methods'

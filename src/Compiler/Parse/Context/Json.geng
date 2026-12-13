@@ -1,8 +1,8 @@
-module Compiler.Parse.Context.Json exposing (encodeContext)
+module Compiler.Parse.Context.Json exposing (encodeComments, encodeContext)
 
 {-| JSON encoding for the parse `Context`.
 
-@docs encodeContext
+@docs encodeContext, encodeComments
 
 -}
 
@@ -19,7 +19,13 @@ internal parser state and not meaningful after parsing completes.
 encodeContext : Ctx.Context -> Json.Value
 encodeContext ctx =
     Json.object
-        [ { key = "comments", value = Json.array encodeLocatedComment ctx.comments } ]
+        [ { key = "comments", value = encodeComments ctx.comments } ]
+
+
+{-| Encode the comments alone, as the list `encodeContext` holds. -}
+encodeComments : Array (SP.Located Ctx.Comment) -> Json.Value
+encodeComments comments =
+    Json.array encodeLocatedComment comments
 
 
 encodeLocatedComment : SP.Located Ctx.Comment -> Json.Value
